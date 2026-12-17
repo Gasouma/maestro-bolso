@@ -1488,6 +1488,11 @@ body[data-tema="zen"] .astro .arco{stroke-width:4}
 .kitLog{margin:8px 0 0;padding:10px 12px;border:1px solid var(--linhaCor);border-radius:10px;background:#0003;font-family:var(--leitura);text-transform:none;letter-spacing:0;font-size:13px;line-height:1.45;max-height:220px;overflow:auto}
 .kitLog li{margin:2px 0}
 .kitLog .erro{color:var(--cobre)}
+.bolsoEnd{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.bolsoEnd .qr{display:block;border-radius:8px;border:2px solid var(--latao3);flex:none}
+.bolsoEnd a,.bolsoEnd code{font-family:var(--leitura);text-transform:none;letter-spacing:0;word-break:break-all}
+.bolsoEnd a{color:var(--latao1)}
+.passos .kitLog li{display:list-item;padding:0;border:0}
 .passos li{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:10px 0;border-bottom:1px dashed var(--linhaCor)}
 .passos li>b{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--latao3);font-size:13px}
 .passos li.ok>b{background:var(--latao2);color:#1a1206}
