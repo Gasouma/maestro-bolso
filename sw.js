@@ -1,6 +1,6 @@
 // Maestro de bolso: busca sempre a versão mais nova e guarda uma cópia para abrir sem internet.
-const CACHE = "bolso-76392c21d7";
-const CASCA = ["./", "index.html", "app.css", "app.js", "temas.css", "maestro-temas.js", "manifest.webmanifest", "icone-192.png", "icone-512.png", "icone-180.png"];
+const CACHE = "bolso-10592364f1";
+const CASCA = ["./", "index.html", "app.css", "app.js", "temas.css", "maestro-temas.js", "maestro-efeitos.js", "efeitos.js", "efeitos.css", "manifest.webmanifest", "icone-192.png", "icone-512.png", "icone-180.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CASCA))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));

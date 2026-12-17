@@ -86,28 +86,172 @@ const estadoDe = async repo => {
   const t = await gh(`/repos/${repo}/contents/.maestro/estado.json?ref=maestro-estado`, {cru: true, nulo404: true});
   try { return t ? JSON.parse(t) : null; } catch { return null; }
 };
-// chats de um projeto: cada sessão grava o próprio estado na branch maestro-chat/<sessão> (hook memoria.py)
-const CHATS = {}, CHATS_DIAS = 21;
+// GraphQL do GitHub (mesma chave): lista as refs ordenadas por data e lê vários arquivos num pedido só
+async function ghql(query, variables = {}, tentou = false) {
+  if (guardado("modo") === "app" && Number(guardado("expira") || 0) - Date.now() < 5 * 60e3) await renovarChave();
+  const r = await fetch(API + "/graphql", {method: "POST", cache: "no-store", headers: {
+    Authorization: "Bearer " + guardado("token"), "Content-Type": "application/json"}, body: JSON.stringify({query, variables})});
+  if (r.status === 401 && !tentou && await renovarChave()) return ghql(query, variables, true);
+  if (r.status === 401) { const e = new Error("O acesso ao GitHub expirou. Entre de novo."); e.chave = true; throw e; }
+  if (r.status === 403 && r.headers.get("x-ratelimit-remaining") === "0") throw new Error("O GitHub pediu uma pausa (limite de consultas). Tente de novo em alguns minutos.");
+  if (!r.ok) throw new Error(`O GitHub respondeu ${r.status} na consulta.`);
+  const j = await r.json();
+  if (!j.data) throw new Error(j.errors?.[0]?.message || "Consulta ao GitHub sem resposta.");
+  return j.data;
+}
+
+// chats de um projeto: cada sessão grava o próprio estado na branch maestro-chat/<sessão> (hook memoria.py);
+// as sessões encerradas viram a tag maestro-arquivo/<sessão>, com o mesmo conteúdo
+const CHATS = {}, CHATS_MS = 60e3;
+const BLOBS = new Map();   // "<repo>@<oid>:<arquivo>" → JSON (o conteúdo de um commit nunca muda: guarda para sempre)
+const lerJSON = t => { try { return t ? JSON.parse(t) : null; } catch { return null; } };
+const REFS_Q = `query($o:String!,$n:String!){repository(owner:$o,name:$n){
+  vivos:refs(refPrefix:"refs/heads/maestro-chat/",first:100,orderBy:{field:TAG_COMMIT_DATE,direction:DESC}){nodes{...R}}
+  arquivo:refs(refPrefix:"refs/tags/maestro-arquivo/",first:100,orderBy:{field:TAG_COMMIT_DATE,direction:DESC}){nodes{...R}}
+  retornos:object(expression:"HEAD:.maestro/retornos"){...on Tree{entries{name object{...on Blob{text}}}}}}}
+fragment R on Ref{name target{...on Commit{oid committedDate} ...on Tag{target{...on Commit{oid committedDate}}}}}`;
+
+async function blobs(full, pedidos) {   // pedidos: [{oid, arq}] → lê de uma vez (em lotes) o que ainda não está guardado
+  const faltam = pedidos.filter(x => !BLOBS.has(`${full}@${x.oid}:${x.arq}`));
+  const [o, n] = full.split("/");
+  for (let i = 0; i < faltam.length; i += 40) {
+    const lote = faltam.slice(i, i + 40);
+    const campos = lote.map((x, k) => `b${k}:object(expression:${JSON.stringify(x.oid + ":" + x.arq)}){...on Blob{text isTruncated}}`).join(" ");
+    const d = await ghql(`query($o:String!,$n:String!){repository(owner:$o,name:$n){${campos}}}`, {o, n});
+    await Promise.all(lote.map(async (x, k) => {
+      const b = d.repository?.[`b${k}`];
+      let t = b?.text ?? null;
+      if (b?.isTruncated) t = await gh(`/repos/${full}/contents/${x.arq}?ref=${x.oid}`, {cru: true, nulo404: true}).catch(() => null);
+      BLOBS.set(`${full}@${x.oid}:${x.arq}`, lerJSON(t));
+    }));
+  }
+  return pedidos.map(x => BLOBS.get(`${full}@${x.oid}:${x.arq}`) ?? null);
+}
+
+async function refsGraphQL(full) {
+  const [o, n] = full.split("/");
+  const d = (await ghql(REFS_Q, {o, n})).repository;
+  if (!d) return {refs: [], retornos: {}};
+  const alvo = t => t?.oid ? t : t?.target;
+  const refs = [...(d.vivos?.nodes || []).map(x => ({x, tipo: "branch"})), ...(d.arquivo?.nodes || []).map(x => ({x, tipo: "tag"}))]
+    .map(({x, tipo}) => ({sessao: x.name, tipo, oid: alvo(x.target)?.oid, data: alvo(x.target)?.committedDate})).filter(r => r.oid);
+  const retornos = {};
+  for (const e of d.retornos?.entries || []) if (/\.md$/i.test(e.name) && e.object?.text) retornos[slug(e.name.replace(/\.md$/i, ""))] = e.object.text;
+  return {refs, retornos};
+}
+async function refsREST(full) {   // reserva, se a consulta GraphQL falhar: sem datas, só as 30 últimas de cada tipo
+  const ler = async (pref, tipo) => ((await gh(`/repos/${full}/git/matching-refs/${pref}`, {nulo404: true}).catch(() => null)) || [])
+    .slice(-30).map(r => ({sessao: r.ref.split("/").pop(), tipo, oid: r.object.sha, data: null}));
+  const [a, b] = await Promise.all([ler("heads/maestro-chat/", "branch"), ler("tags/maestro-arquivo/", "tag")]);
+  const refs = [...a, ...b];
+  await Promise.all(refs.map(async r => {
+    const k = `${full}@${r.oid}:.maestro/estado.json`;
+    if (!BLOBS.has(k)) BLOBS.set(k, lerJSON(await gh(`/repos/${full}/contents/.maestro/estado.json?ref=${r.oid}`, {cru: true, nulo404: true}).catch(() => null)));
+  }));
+  return {refs, retornos: {}};
+}
+
 async function chatsDe(full, forcar = false) {
   const c = CHATS[full];
-  if (c && !forcar && Date.now() - c.em < 60e3) return c.lista;
-  const refs = (await gh(`/repos/${full}/git/matching-refs/heads/maestro-chat/`, {nulo404: true}).catch(() => null)) || [];
-  const estados = await Promise.all(refs.slice(-15).map(r =>
-    gh(`/repos/${full}/contents/.maestro/estado.json?ref=${r.object.sha}`, {cru: true, nulo404: true})
-      .then(t => { try { return t ? JSON.parse(t) : null; } catch { return null; } }, () => null)));
-  const lista = estados.filter(e => e?.chat && Date.now() - new Date(e.atualizado) < CHATS_DIAS * 864e5)
-    .map(e => ({...e, repo: full})).sort((a, b) => new Date(b.atualizado) - new Date(a.atualizado));
-  CHATS[full] = {em: Date.now(), lista};
+  if (c && !forcar && Date.now() - c.em < CHATS_MS) return c.lista;
+  let r;
+  try { r = await refsGraphQL(full); await blobs(full, r.refs.map(x => ({oid: x.oid, arq: ".maestro/estado.json"}))); }
+  catch (e) { if (e.chave) throw e; r = await refsREST(full); }
+  const porSessao = new Map();
+  for (const ref of r.refs) {
+    const e = BLOBS.get(`${full}@${ref.oid}:.maestro/estado.json`);
+    if (!e?.chat) continue;
+    const arquivado = ref.tipo === "tag" || !!e.chat.arquivado;
+    const item = {...e, chat: {...e.chat, arquivado}, repo: full, sessao: ref.sessao, ref: ref.tipo, oid: ref.oid,
+      atualizado: e.atualizado || ref.data};
+    const ja = porSessao.get(item.sessao);   // a mesma sessão como branch e como tag: vale a arquivada
+    if (!ja || (arquivado && !ja.chat.arquivado)) porSessao.set(item.sessao, item);
+  }
+  const lista = [...porSessao.values()].sort((a, b) => new Date(b.atualizado || 0) - new Date(a.atualizado || 0));
+  CHATS[full] = {em: Date.now(), lista, retornos: r.retornos};
   return lista;
 }
-const principalDe = lista => (lista || []).find(e => e.chat.tipo === "principal");
-function itemChat(e, comProjeto) {
-  const st = situacao(e).cls, p = projetos.find(x => x.repo.full_name === e.repo);
-  const papel = e.chat.tipo === "principal" ? "Principal" : `Especializado: ${e.chat.frente}`;
-  const sub = [papel, comProjeto && p ? nomeBonito(p.repo) : "", e.onde === "nuvem" ? "nuvem" : "PC", quando(e.atualizado)].filter(Boolean).join(" · ");
-  const corpo = `<i class="bPonto ${st}"></i><span>${esc(e.chat.titulo || "Chat sem título")}<small class="bSub">${esc(sub)}${e.chat.link ? "" : " · só no PC"}</small></span>`;
-  return e.chat.link ? `<a class="bItem bChat" href="${esc(e.chat.link)}" target="_blank" rel="noopener">${corpo}</a>`
-    : `<button class="bItem bChat" data-abrir="${esc(e.repo)}">${corpo}</button>`;
+
+// agrupa as sessões por chat lógico (tipo + frente): a atual e o histórico (renovadas e arquivadas)
+const slug = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const ehPrincipal = e => e?.chat?.tipo === "principal";
+const chaveChat = e => ehPrincipal(e) ? "principal" : "esp:" + slug(e.chat.frente || e.chat.titulo || e.sessao);
+function agruparChats(lista) {
+  const grupos = new Map();
+  for (const e of lista || []) {
+    const k = e.repo + "|" + chaveChat(e);
+    if (!grupos.has(k)) grupos.set(k, {chave: k, repo: e.repo, principal: ehPrincipal(e), frente: ehPrincipal(e) ? "principal" : (e.chat.frente || ""), sessoes: []});
+    grupos.get(k).sessoes.push(e);
+  }
+  return [...grupos.values()].map(g => {
+    const s = g.sessoes.sort((a, b) => new Date(b.atualizado || 0) - new Date(a.atualizado || 0));
+    const atual = s.find(e => !e.chat.arquivado) || s[0];
+    const renovadas = new Set(s.map(e => e.chat.anterior).filter(Boolean));
+    s.forEach(e => { e.marca = e === atual ? (e.chat.arquivado ? "Arquivado" : "") : renovadas.has(e.sessao) ? "Renovado" : e.chat.arquivado ? "Arquivado" : "Anterior"; });
+    return {...g, atual, historico: s.filter(e => e !== atual), atualizado: atual.atualizado};
+  }).sort((a, b) => (b.principal - a.principal) || new Date(b.atualizado || 0) - new Date(a.atualizado || 0));
+}
+// o chat principal "de agora": o mais recente não arquivado (senão, o mais recente)
+const principalDe = lista => { const ps = (lista || []).filter(ehPrincipal); return ps.find(e => !e.chat.arquivado) || ps[0]; };
+const acharSessao = (repo, sessao) => (CHATS[repo]?.lista || []).find(e => e.sessao === sessao);
+
+function itemSessao(e, comProjeto, noGrupo) {
+  const st = e.chat.arquivado ? "" : situacao(e).cls, p = comProjeto && projetos.find(x => x.repo.full_name === e.repo);
+  const papel = noGrupo ? "" : ehPrincipal(e) ? "Chat principal" : `Especializado: ${e.chat.frente || "sem frente"}`;
+  const sub = [papel, p ? nomeBonito(p.repo) : "", e.onde === "nuvem" ? "nuvem" : e.onde ? "PC" : "", quando(e.atualizado)].filter(Boolean).join(" · ");
+  return `<button class="bItem bChat" data-acao="conversa" data-repo="${esc(e.repo)}" data-sessao="${esc(e.sessao)}">
+    <i class="bPonto ${st}"></i><span>${esc(e.chat.titulo || "Chat sem título")}<small class="bSub">${esc(sub)}${e.chat.link ? "" : " · só no PC"}</small></span>
+    ${e.marca ? `<em class="bMarcaSessao">${esc(e.marca)}</em>` : ""}</button>`;
+}
+function itemGrupo(g, comProjeto) {
+  const hist = g.historico.length ? `<details class="bHist" data-id="hist:${esc(g.chave)}"><summary>Histórico (${g.historico.length})</summary>
+    ${g.historico.map(e => itemSessao(e, false, true)).join("")}</details>` : "";
+  if (!g.principal) return `<div class="bGrupo">${itemSessao(g.atual, comProjeto)}${hist}</div>`;
+  const e = g.atual, p = comProjeto && projetos.find(x => x.repo.full_name === e.repo), st = e.chat.arquivado ? "" : situacao(e).cls;
+  const sub = [p ? nomeBonito(p.repo) : "", e.onde === "nuvem" ? "nuvem" : e.onde ? "PC" : "", quando(e.atualizado), e.chat.link ? "" : "só no PC"].filter(Boolean).join(" · ");
+  return `<div class="bGrupo principal">
+    <button class="bChatP" data-acao="conversa" data-repo="${esc(e.repo)}" data-sessao="${esc(e.sessao)}">
+      <span class="bChatPTopo"><span class="seloMaestro">Maestro</span><span class="bChatPPapel">Chat principal</span><i class="bPonto ${st}"></i></span>
+      <span class="bChatPTit">${esc(e.chat.titulo || "Chat principal")}</span>
+      <small class="bSub">${esc(sub)}${e.marca ? ` · <b>${esc(e.marca)}</b>` : ""}</small></button>${hist}</div>`;
+}
+
+// ------------------------------------------------------------------ conversa de uma sessão
+const CONV_MAX = 80;   // mostra as últimas; o resto fica atrás de um botão
+let convAberta = null;
+async function abrirConversa(repo, sessao, todas = false) {
+  const e = acharSessao(repo, sessao) || (await chatsDe(repo).catch(() => []), acharSessao(repo, sessao));
+  if (!e) return;
+  convAberta = {repo, sessao};
+  const g = agruparChats(CHATS[repo]?.lista).find(x => x.chave === repo + "|" + chaveChat(e));
+  const p = projetos.find(x => x.repo.full_name === repo);
+  const retorno = !ehPrincipal(e) && g?.atual === e && CHATS[repo]?.retornos?.[slug(e.chat.frente)];
+  const papel = ehPrincipal(e) ? `<span class="placa">Chat principal</span><span class="seloMaestro">Maestro</span>`
+    : `<span class="bChip">Especializado: ${esc(e.chat.frente || "sem frente")}</span>`;
+  const sub = [p ? nomeBonito(p.repo) : "", e.onde ? (e.onde === "nuvem" ? "na nuvem" : "no PC") : "", e.chat.inicio ? "começou " + quando(e.chat.inicio) : "",
+    "atualizado " + quando(e.atualizado)].filter(Boolean).join(" · ");
+  const marca = e.marca ? `<span class="bChip">${esc(e.marca)}${e.chat.arquivado_em ? " " + quando(e.chat.arquivado_em) : ""}</span>` : e.chat.arquivado ? "" : chip(e);
+  const irAtual = g && g.atual !== e ? `<button class="btn bBtn sec" data-acao="conversa" data-repo="${esc(repo)}" data-sessao="${esc(g.atual.sessao)}">Ver a sessão atual deste chat</button>` : "";
+  abrirModal(`<div class="bConvTopo"><div class="bLinha">${papel}${marca}</div>
+      <h2>${esc(e.chat.titulo || "Chat sem título")}</h2><p class="bSub" style="margin:0">${esc(sub)}</p></div>
+    ${retorno ? `<details class="bRetorno"><summary>Último retorno ao coordenador</summary><div class="md bTexto">${md(retorno)}</div></details>` : ""}
+    <div class="bConvMsgs" id="bConv"><p class="bSub">Lendo a conversa…</p></div>
+    <div class="bConvPe">${e.chat.link ? `<a class="btn bBtn" href="${esc(e.chat.link)}" target="_blank" rel="noopener">${ico("abrir")} Abrir no app do Claude</a>`
+      : `<p class="bSub">Este chat foi aberto no PC sem o Remote Control: o celular não tem como entrar nele.</p>`}
+      ${irAtual}<button class="btn bBtn sec" data-acao="fechar">Fechar</button></div>`, "bConv");
+  const [conv] = await blobs(repo, [{oid: e.oid, arq: ".maestro/conversa.json"}]).catch(() => [undefined]);
+  const alvo = $("#bConv");
+  if (!alvo || convAberta?.sessao !== sessao) return;
+  const msgs = conv?.mensagens || [];
+  if (conv === undefined) { alvo.innerHTML = `<p class="bSub">Não deu para ler a conversa agora. Tente de novo em instantes.</p>`; return; }
+  if (!conv) { alvo.innerHTML = `<p class="bTexto bConvVazia">Este chat é anterior à gravação das conversas, por isso o histórico dele não aparece aqui.</p>`; return; }
+  if (!msgs.length) { alvo.innerHTML = `<p class="bTexto bConvVazia">Nenhuma mensagem gravada ainda.</p>`; return; }
+  const vis = todas ? msgs : msgs.slice(-CONV_MAX);
+  alvo.innerHTML = (vis.length < msgs.length ? `<button class="btn bBtn sec" data-acao="convTodas" data-repo="${esc(repo)}" data-sessao="${esc(sessao)}">Mostrar as ${msgs.length - vis.length} mensagens anteriores</button>` : "")
+    + vis.map(m => m.papel === "usuario"
+      ? `<div class="m u"><div class="bolha">${esc(m.texto)}</div></div>${m.quando ? `<p class="bQuando u">${esc(quando(m.quando))}</p>` : ""}`
+      : `<div class="m a"><div class="bolha md">${md(m.texto || "")}</div></div>${m.quando ? `<p class="bQuando">${esc(quando(m.quando))}</p>` : ""}`).join("");
+  if (!todas) { const card = alvo.closest(".bCard"); if (card) card.scrollTop = card.scrollHeight; }
 }
 
 const arquivo = (repo, nome) => gh(`/repos/${repo}/contents/${encodeURIComponent(nome)}`, {cru: true, nulo404: true});
@@ -365,12 +509,14 @@ function pontosDe(memoria) {
   return memoria.split("\n").filter(l => /^\s*[-*] /.test(l)).map(l => l.replace(/^\s*[-*] /, "")).slice(-12).reverse();
 }
 
+let ultimoHtml = "";
 function desenharProjeto() {
   const {p, memoria, escopo, commits} = detalhe, e = p.estado, full = p.repo.full_name;
+  const grupos = agruparChats(detalhe.chats);
   const etapas = e?.etapas || [];
   const marcas = {feita: "✓", andando: "•", pendente: ""};
   $("#fab").hidden = true;
-  tela.innerHTML = `
+  const html = `
   <button class="bVoltar" data-acao="voltar">${ico("voltar")} Projetos</button>
   <div class="bCard">
     <div class="bLinha" style="justify-content:space-between"><h2>${esc(nomeBonito(p.repo))}</h2>${chip(e)}</div>
@@ -381,24 +527,49 @@ function desenharProjeto() {
     ${escopo && !etapas.some(x => x.status === "feita") ? `<a class="btn bBtn sec" href="${linkClaude(full, "Execute o plano")}" target="_blank" rel="noopener">${ico("play")} Executar o plano</a>` : ""}
   </div>
   ${termometro(e)}
-  ${detalhe.chats?.length ? `<div class="bCard"><h3>Chats do projeto</h3>${detalhe.chats.map(c => itemChat(c, false)).join("")}</div>` : ""}
+  ${grupos.length ? `<div class="bCard bChats"><h3>Chats do projeto</h3>${grupos.map(g => itemGrupo(g, false)).join("")}</div>` : ""}
   ${e?.principal ? `<div class="bCard"><h3>Orquestra</h3>${rodaDe(e)}</div>` : ""}
   ${etapas.length ? `<div class="bCard"><h3>Plano</h3>${progresso(etapas)}<ul class="bEtapas">${etapas.map(x =>
     `<li class="${esc(x.status)}"><b>${marcas[x.status] ?? ""}</b><span class="bTexto">${esc(x.nome)}</span></li>`).join("")}</ul></div>` : ""}
-  ${escopo ? `<details class="bCard"><summary><h3 style="display:inline">Escopo</h3></summary><div class="md bTexto">${md(escopo)}</div></details>` : ""}
+  ${escopo ? `<details class="bCard" data-id="escopo"><summary><h3 style="display:inline">Escopo</h3></summary><div class="md bTexto">${md(escopo)}</div></details>` : ""}
   <div class="bCard"><h3>Memória</h3>${memoria === null ? `<p class="bSub">Lendo…</p>` : pontosDe(memoria).length ?
     `<ul class="bLista bTexto">${pontosDe(memoria).map(l => `<li>${md(l).replace(/^<p>|<\/p>$/g, "")}</li>`).join("")}</ul>` : `<p class="bSub">Nenhum ponto registrado ainda.</p>`}</div>
   <div class="bCard"><h3>Histórico</h3>${commits === null ? `<p class="bSub">Lendo…</p>` : commits.length ?
     `<ul class="bLista bTexto">${commits.map(c => `<li>${esc(c.commit.message.split("\n")[0])} <span class="bSub">· ${quando(c.commit.author.date)}</span></li>`).join("")}</ul>` : `<p class="bSub">Sem commits.</p>`}
     <a class="btn bBtn sec" href="${esc(p.repo.html_url || "https://github.com/" + full)}" target="_blank" rel="noopener">Ver no GitHub</a></div>`;
+  // só redesenha se algo mudou (não interrompe os efeitos nem fecha o que estava aberto)
+  if (html !== ultimoHtml || !tela.querySelector(".bVoltar")) { ultimoHtml = html; trocarHtml(tela, html); }
+  efeitosContexto(full, e?.contexto, tela.querySelector(".bTermo"));
+}
+// troca o conteúdo mantendo abertos os <details data-id> que estavam abertos
+function trocarHtml(alvo, html) {
+  const abertos = new Set([...alvo.querySelectorAll("details[data-id][open]")].map(d => d.dataset.id));
+  alvo.innerHTML = html;
+  alvo.querySelectorAll("details[data-id]").forEach(d => { if (abertos.has(d.dataset.id)) d.open = true; });
+}
+
+// animações do contexto (efeitos.js, se existir): compactou (queda de 20 pontos ou contexto.compactada) e sobrecarga (≥ 90%)
+const ultimoCtx = {};
+function efeitosContexto(chave, c, el) {
+  if (!c || typeof c.pct !== "number") return;
+  const antes = ultimoCtx[chave], sobre = c.pct >= 90, fx = window.efeitosBolso;
+  ultimoCtx[chave] = {pct: c.pct, comp: !!c.compactada, sobre, el};
+  if (!fx || !el) return;
+  try {
+    if (antes?.sobre && antes.el && antes.el !== el) fx.sobrecarga?.(antes.el, false);   // o cartão antigo saiu da tela
+    if (antes && (antes.pct - c.pct >= 20 || (c.compactada && !antes.comp))) fx.aoCompactar?.(el);
+    if (sobre && (!antes?.sobre || antes.el !== el)) fx.sobrecarga?.(el, true);
+    else if (!sobre && antes?.sobre && antes.el === el) fx.sobrecarga?.(el, false);
+  } catch (err) { console.warn("efeitos", err); }
 }
 
 // ------------------------------------------------------------------ janelas (pedir, projeto novo, temas)
-function abrirModal(html) {
-  modal.innerHTML = `<div class="bModal" data-acao="fechar"><div class="bCard" role="dialog" aria-modal="true">${html}</div></div>`;
+function abrirModal(html, cls = "") {
+  if (cls !== "bConv") convAberta = null;
+  modal.innerHTML = `<div class="bModal" data-acao="fechar"><div class="bCard ${cls}" role="dialog" aria-modal="true">${html}</div></div>`;
   modal.querySelector("input,textarea")?.focus();
 }
-const fecharModal = () => { modal.innerHTML = ""; };
+const fecharModal = () => { modal.innerHTML = ""; convAberta = null; };
 
 function botaoPrincipal(full, chats) {
   if (chats === null) return `<button class="btn bBtn" disabled>${ico("abrir")} Procurando o chat principal…</button>`;
@@ -467,7 +638,7 @@ function desenharMenu() {
   const logado = !!guardado("token");
   const avisos = guardado("avisos") === "sim" && "Notification" in window && Notification.permission === "granted";
   const android = usuario && /Android/i.test(navigator.userAgent) && !document.referrer.startsWith("android-app://");
-  $(".bMenu").innerHTML = `
+  trocarHtml($(".bMenu"), `
     <div class="bMenuTopo"><span class="bMarca">${$("#marca").innerHTML}</span><span class="placa">Maestro</span>
       <button class="bIb bMenuFecha" data-acao="fecharMenu" aria-label="Fechar o menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
     ${usuario ? `<p class="bSub bConta">Conectado como <b>${esc(usuario)}</b></p>` : ""}
@@ -483,22 +654,25 @@ function desenharMenu() {
     ${logado && "Notification" in window ? `<button class="bItem" data-acao="${avisos ? "desligarAvisos" : "avisos"}"><i class="bPonto ${avisos ? "esp" : ""}"></i><span>${avisos ? "Avisos de respostas ligados" : "Avisar quando um chat responder"}</span></button>` : ""}
     ${logado ? `<button class="bItem" data-acao="guia">${ico("abrir")}<span>Guia e verificação</span></button>` : ""}
     ${android ? `<a class="bItem" href="https://github.com/${esc(usuario)}/maestro-bolso/releases/latest/download/Maestro-de-bolso.apk">${ico("abrir")}<span>Baixar o app para Android</span></a>` : ""}
-    ${logado ? `<button class="bItem bSair" data-acao="sair"><span>Desligar do GitHub neste aparelho</span></button>` : ""}`;
+    ${logado ? `<button class="bItem bSair" data-acao="sair"><span>Desligar do GitHub neste aparelho</span></button>` : ""}`);
 }
 let abaMenu = "projetos", todosChats = null;
 function menuChats() {
   if (!todosChats) {
     Promise.all(projetos.map(p => chatsDe(p.repo.full_name).catch(() => []))).then(ls => {
-      todosChats = ls.flat().sort((a, b) => new Date(b.atualizado) - new Date(a.atualizado));
+      todosChats = ls.flatMap(agruparChats);
       if (!$("#bGaveta").hidden && abaMenu === "chats") desenharMenu();
       setTimeout(() => { todosChats = null; }, 60e3);
     });
     return `<p class="bSub" style="margin:12px 4px">Procurando os chats…</p>`;
   }
-  if (!todosChats.length) return `<p class="bSub" style="margin:12px 4px">Nenhum chat registrado nos últimos ${CHATS_DIAS} dias. Os chats aparecem aqui depois da primeira mensagem em cada um.</p>`;
-  const vivos = todosChats.filter(e => situacao(e).cls === "trab"), resto = todosChats.filter(e => situacao(e).cls !== "trab");
-  return (vivos.length ? `<h3>Trabalhando agora</h3>${vivos.map(e => itemChat(e, true)).join("")}` : "")
-    + `<h3>Recentes</h3>${resto.map(e => itemChat(e, true)).join("")}`;
+  if (!todosChats.length) return `<p class="bSub" style="margin:12px 4px">Nenhum chat registrado ainda. Os chats aparecem aqui depois da primeira mensagem em cada um.</p>`;
+  // o principal de cada projeto vem antes; depois, do mais recente ao mais antigo
+  const ordem = l => [...l].sort((a, b) => (b.principal - a.principal) || new Date(b.atualizado || 0) - new Date(a.atualizado || 0));
+  const trab = g => !g.atual.chat.arquivado && situacao(g.atual).cls === "trab";
+  const vivos = ordem(todosChats.filter(trab)), resto = ordem(todosChats.filter(g => !trab(g)));
+  return (vivos.length ? `<h3>Trabalhando agora</h3>${vivos.map(g => itemGrupo(g, true)).join("")}` : "")
+    + (resto.length ? `<h3>Recentes</h3>${resto.map(g => itemGrupo(g, true)).join("")}` : "");
 }
 function abrirMenu() {
   desenharMenu();
@@ -532,9 +706,9 @@ function agendar() {
   const trab = aberto ? situacao(detalhe?.p.estado).cls === "trab" : projetos.some(p => situacao(p.estado).cls === "trab");
   relogio = setTimeout(async () => {
     if (aberto && detalhe && !document.hidden) {
-      const full = aberto, e = await estadoDe(full).catch(() => null);
+      const full = aberto, [e, chats] = await Promise.all([estadoDe(full).catch(() => null), chatsDe(full).catch(() => null)]);
       if (e) vigiarRespostas(full, e);
-      if (e && aberto === full) { detalhe.p.estado = e; desenharProjeto(); }
+      if (aberto === full && (e || chats)) { if (e) detalhe.p.estado = e; if (chats) detalhe.chats = chats; desenharProjeto(); }
     } else await carregarLista();
     agendar();
   }, document.hidden ? 60000 : trab ? 8000 : 30000);
@@ -559,6 +733,8 @@ document.addEventListener("click", ev => {
     abaProjetos: () => { abaMenu = "projetos"; desenharMenu(); },
     abaChats: () => { abaMenu = "chats"; desenharMenu(); },
     principalPC: modalPrincipalPC,
+    conversa: () => abrirConversa(alvo.dataset.repo, alvo.dataset.sessao),
+    convTodas: () => abrirConversa(alvo.dataset.repo, alvo.dataset.sessao, true),
     compactar: modalCompactar,
     copiarCompact: () => navigator.clipboard?.writeText("/compact").then(() => { alvo.textContent = "Copiado!"; }),
     avisos: ligarAvisos,
