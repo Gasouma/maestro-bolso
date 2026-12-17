@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Preparar o login do Maestro de bolso</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="temas.css">
+<link rel="stylesheet" href="app.css">
+<style>
+.copiar{display:flex;gap:8px;align-items:center;margin:6px 0 4px}
+.copiar code{flex:1;min-width:0;overflow-wrap:anywhere;padding:8px 10px;border-radius:8px;background:#0006;text-transform:none;letter-spacing:0;font-size:13px}
+.copiar .btn{flex:none;min-height:38px}
+.bGuia code{text-transform:none;letter-spacing:0}
+</style>
+</head>
+<body data-tema="steampunk">
+<header class="bTopo"><span class="placa">Maestro</span></header>
+<main id="bTela"></main>
+<script>
+"use strict";
+// Prepara o "Entrar com GitHub" do Maestro de bolso só pelo celular:
+// cria o GitHub App (só leitura) pelo manifesto e mostra onde guardar os valores no GitHub (segredos do repositório maestro).
+const tela = document.getElementById("bTela");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const AQUI = location.origin + location.pathname;
+const BOLSO = location.origin + "/maestro-bolso/";
+const CONTA = location.hostname.split(".")[0];
+
+function inicio(erro = "") {
+  tela.innerHTML = `<div class="bCard"><h2>Preparar o login com GitHub</h2>
+    <p class="bTexto">São 3 partes, todas pelo celular: criar o app do Maestro de bolso no GitHub, guardar os valores dele no GitHub e liberar a Cloudflare, onde roda o pequeno intermediário do login.</p>
+    <p class="bTexto">O app só pode <b>ler</b> os repositórios em que você instalar, nunca alterar.</p>
+    <button class="btn bBtn" id="criar">Criar o app no GitHub</button>
+    ${erro ? `<p class="bTexto" style="color:var(--cobre)">${esc(erro)}</p>` : ""}</div>`;
+  document.getElementById("criar").onclick = criar;
+}
+
+function criar() {
+  const st = crypto.randomUUID(); sessionStorage.setItem("criarApp", st);
+  const manifesto = {
+    name: `Maestro de bolso - ${CONTA}`, url: BOLSO,
+    description: "Login do Maestro de bolso: lê (sem alterar) os projetos do Maestro para mostrar no celular.",
+    redirect_url: AQUI, callback_urls: [BOLSO, "http://127.0.0.1:8766/dist/index.html"],
+    request_oauth_on_install: true, public: false, hook_attributes: {url: BOLSO, active: false},
+    default_permissions: {contents: "read", metadata: "read"},
+  };
+  const f = document.createElement("form");
+  f.method = "post"; f.action = `https://github.com/settings/apps/new?state=${st}`;
+  const i = document.createElement("input"); i.type = "hidden"; i.name = "manifest"; i.value = JSON.stringify(manifesto);
+  f.append(i); document.body.append(f); f.submit();
+}
+
+const campo = (rotulo, valor, id) => `<p class="bSub" style="margin:10px 0 0">${rotulo}</p>
+  <div class="copiar"><code id="${id}">${esc(valor)}</code><button class="btn" data-copiar="${id}">Copiar</button></div>`;
+
+async function concluir(code, state) {
+  history.replaceState(null, "", AQUI);
+  if (state !== sessionStorage.getItem("criarApp")) return inicio("A volta do GitHub não confere. Toque em Criar de novo.");
+  tela.innerHTML = `<div class="bCard bVazio"><p class="bTexto">Recebendo o app do GitHub…</p></div>`;
+  let d;
+  try {
+    const r = await fetch(`https://api.github.com/app-manifests/${encodeURIComponent(code)}/conversions`, {method: "POST", headers: {Accept: "application/vnd.github+json"}});
+    d = await r.json();
+    if (!r.ok || !d.client_secret) throw new Error(d.message || `GitHub respondeu ${r.status}`);
+  } catch (e) { return inicio("Não deu para concluir: " + e.message); }
+  const dono = d.owner?.login || CONTA, base = `https://github.com/${dono}/maestro/settings`;
+  tela.innerHTML = `<div class="bCard"><h2>App criado!</h2>
+    <p class="bTexto">Agora guarde 2 valores no GitHub, no repositório privado <b>maestro</b>. Copie aqui, toque no link e cole lá. <b>Não feche esta página</b> até terminar: o segredo aparece uma vez só.</p>
+    <ol class="bGuia">
+      <li><h4>Variável LOGIN_CLIENT_ID</h4>
+        <div class="bTexto">Toque em <a href="${base}/variables/actions/new" target="_blank" rel="noopener">nova variável</a>. Em <b>Name</b> escreva <code>LOGIN_CLIENT_ID</code>; em <b>Value</b> cole:</div>
+        ${campo("Client ID (não é segredo)", d.client_id, "vId")}</li>
+      <li><h4>Segredo LOGIN_CLIENT_SECRET</h4>
+        <div class="bTexto">Toque em <a href="${base}/secrets/actions/new" target="_blank" rel="noopener">novo segredo</a>. Em <b>Name</b> escreva <code>LOGIN_CLIENT_SECRET</code>; em <b>Secret</b> cole:</div>
+        ${campo("Client secret (segredo: só no GitHub, em nenhum outro lugar)", d.client_secret, "vSeg")}</li>
+    </ol>
+    <h3>Cloudflare</h3>
+    <ol class="bGuia" start="3">
+      <li><h4>Conta grátis</h4><div class="bTexto"><a href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener">Criar conta</a> (ou entrar) e abrir uma vez <b>Workers &amp; Pages</b>, para a Cloudflare criar o seu endereço <i>workers.dev</i>.</div></li>
+      <li><h4>Chave para publicar o intermediário</h4><div class="bTexto">Em <a href="https://dash.cloudflare.com/profile/api-tokens" target="_blank" rel="noopener">API Tokens</a>: <b>Create Token</b> → modelo <b>Edit Cloudflare Workers</b> → <b>Use template</b>. Em <b>Account Resources</b> deixe a sua conta e em <b>Zone Resources</b> escolha <b>All zones</b> → <b>Continue to summary</b> → <b>Create Token</b> → copie.</div></li>
+      <li><h4>Segredo CLOUDFLARE_API_TOKEN</h4><div class="bTexto">De novo em <a href="${base}/secrets/actions/new" target="_blank" rel="noopener">novo segredo</a>: <b>Name</b> <code>CLOUDFLARE_API_TOKEN</code>, <b>Secret</b> a chave que você copiou da Cloudflare.</div></li>
+    </ol>
+    <p class="bTexto">Pronto: avise no chat que terminou. O resto é automático.</p></div>`;
+  document.querySelectorAll("[data-copiar]").forEach(b => b.onclick = async () => {
+    await navigator.clipboard.writeText(document.getElementById(b.dataset.copiar).textContent);
+    b.textContent = "Copiado"; setTimeout(() => b.textContent = "Copiar", 1500);
+  });
+}
+
+const q = new URLSearchParams(location.search);
+if (q.get("code")) concluir(q.get("code"), q.get("state")); else inicio();
+</script>
+</body>
+</html>

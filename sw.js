@@ -1,5 +1,5 @@
 // Maestro de bolso: guarda a página para abrir rápido e sem rede; os dados do GitHub sempre vêm da rede.
-const CACHE = "bolso-2886868588";
+const CACHE = "bolso-ad5c974b5d";
 const CASCA = ["./", "index.html", "app.css", "app.js", "temas.css", "maestro-temas.js", "manifest.webmanifest", "icone-192.png", "icone-512.png", "icone-180.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CASCA))); self.skipWaiting(); });
 self.addEventListener("activate", e => {

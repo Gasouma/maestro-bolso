@@ -22,12 +22,54 @@ const ICONES = {
 const ico = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[n]}</svg>`;
 
 // ------------------------------------------------------------------ GitHub
-async function gh(caminho, {cru = false, nulo404 = false} = {}) {
+// "Entrar com GitHub": GitHub App só de leitura; o intermediário (Cloudflare Worker) troca o código pela chave
+const LOGIN = {cliente: "__CLIENT_ID__", app: "__APP_SLUG__", url: "__LOGIN_URL__"};
+const loginPronto = () => !LOGIN.cliente.startsWith("__");
+const voltaLogin = () => location.origin + location.pathname;
+
+function entrarComGitHub() {
+  const st = crypto.randomUUID(); sessionStorage.setItem("bolso.estadoLogin", st);
+  location.href = `https://github.com/login/oauth/authorize?client_id=${LOGIN.cliente}&redirect_uri=${encodeURIComponent(voltaLogin())}&state=${st}`;
+}
+function guardarChaves(d) {
+  if (!d.access_token) throw new Error(d.error_description || d.error || "O GitHub não entregou a chave.");
+  guardado("token", d.access_token); guardado("modo", "app");
+  if (d.refresh_token) guardado("renovar", d.refresh_token);
+  guardado("expira", d.expires_in ? String(Date.now() + d.expires_in * 1000) : null);
+}
+async function pedirLogin(caminho, corpo) {
+  const r = await fetch(LOGIN.url + caminho, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(corpo)});
+  return r.json();
+}
+let renovando = null;
+async function renovarChave() {   // a chave do app vale 8 h; o refresh token (6 meses) troca por outra sem pedir nada
+  if (guardado("modo") !== "app" || !guardado("renovar")) return false;
+  renovando ||= pedirLogin("/renovar", {refresh_token: guardado("renovar")}).then(d => { guardarChaves(d); return true; }).catch(() => false).finally(() => { renovando = null; });
+  return renovando;
+}
+async function concluirLogin() {   // volta do GitHub com ?code=…
+  const q = new URLSearchParams(location.search), code = q.get("code");
+  if (!code) return false;
+  history.replaceState(null, "", voltaLogin());
+  const st = sessionStorage.getItem("bolso.estadoLogin"); sessionStorage.removeItem("bolso.estadoLogin");
+  if (!q.get("installation_id") && (!st || st !== q.get("state"))) { telaChave("O login foi interrompido. Toque em Entrar com GitHub de novo."); return true; }
+  tela.innerHTML = `<div class="bCard bVazio"><p class="bTexto">Entrando…</p></div>`;
+  try {
+    guardarChaves(await pedirLogin("/token", {code}));
+    const u = await gh("/user"); usuario = u.login; guardado("usuario", usuario);
+    await carregarLista(true); agendar(); modalGuia(true);
+  } catch (e) { guardado("token", null); telaChave("Não deu para entrar: " + e.message); }
+  return true;
+}
+
+async function gh(caminho, {cru = false, nulo404 = false} = {}, tentou = false) {
+  if (guardado("modo") === "app" && Number(guardado("expira") || 0) - Date.now() < 5 * 60e3) await renovarChave();
   const r = await fetch(API + caminho, {cache: "no-store", headers: {
     Authorization: "Bearer " + guardado("token"), "X-GitHub-Api-Version": "2022-11-28",
     Accept: cru ? "application/vnd.github.raw+json" : "application/vnd.github+json"}});
   if (r.status === 404 && nulo404) return null;
-  if (r.status === 401) { const e = new Error("A chave do GitHub não vale mais. Cadastre uma nova."); e.chave = true; throw e; }
+  if (r.status === 401 && !tentou && await renovarChave()) return gh(caminho, {cru, nulo404}, true);
+  if (r.status === 401) { const e = new Error("O acesso ao GitHub expirou. Entre de novo."); e.chave = true; throw e; }
   if (r.status === 403 && r.headers.get("x-ratelimit-remaining") === "0") throw new Error("O GitHub pediu uma pausa (limite de consultas). Tente de novo em alguns minutos.");
   if (!r.ok) throw new Error(`O GitHub respondeu ${r.status} em ${caminho.split("?")[0]}.`);
   return cru ? r.text() : r.json();
@@ -86,13 +128,8 @@ const ETAPAS_GUIA = [
     `<a href="https://github.com/apps/claude/installations/new" target="_blank" rel="noopener">Instalar o app Claude no GitHub</a> e escolher <b>All repositories</b>.`],
   ["App do Claude no celular, com o Claude Code", "É nele que os chats acontecem; o Maestro de bolso abre o chat certo com a mensagem pronta.",
     `Instale o app do Claude, entre na sua conta e abra a área <b>Code</b> uma vez para ligar ao GitHub.`],
-  ["Chave só de leitura", "Deixa o Maestro de bolso ler os projetos sem poder mudar nada. Fica guardada só neste aparelho.",
-    `<ol class="bLista"><li>Toque em <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">criar a chave no GitHub</a>.</li>
-     <li><b>Token name</b>: <i>Maestro de bolso</i>. <b>Expiration</b>: a validade que preferir (1 ano, por exemplo).</li>
-     <li><b>Repository access</b>: <b>All repositories</b>.</li>
-     <li><b>Permissions</b> → <b>Add permissions</b> → <b>Contents</b> → <b>Read-only</b> (o <b>Metadata</b> entra sozinho).</li>
-     <li><b>Generate token</b> e copie a chave (ela aparece uma vez só).</li></ol>`],
-  ["Colar a chave aqui", "Pronto: os projetos aparecem e o andamento se atualiza sozinho.", ""],
+  ["Entrar com GitHub", "Dá ao Maestro de bolso acesso só de leitura aos projetos, sem poder mudar nada. Vale para qualquer aparelho em que você entrar.",
+    `Toque em <b>Entrar com GitHub</b> aqui embaixo e aprove. Na primeira vez o GitHub também pede para instalar o app <b>Maestro de bolso</b>: escolha <b>All repositories</b>, para os projetos novos entrarem sozinhos.`],
 ];
 
 function guiaHtml() {
@@ -107,14 +144,20 @@ function telaChave(erro = "") {
   <div class="bCard">
     <h2>Configurar o Maestro de bolso</h2>
     ${guiaHtml()}
-    <input class="bCampo" id="campoChave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole a chave: github_pat_…">
-    <button class="btn bBtn" id="salvarChave">Conectar ao GitHub</button>
+    ${loginPronto() ? `<button class="btn bBtn" id="entrarGH">${ico("abrir")} Entrar com GitHub</button>` : ""}
+    <details ${loginPronto() ? "" : "open"} style="margin-top:12px"><summary class="bSub">Outra forma: colar uma chave do GitHub criada à mão</summary>
+      <ol class="bLista bTexto"><li>Toque em <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">criar a chave no GitHub</a>.</li>
+      <li><b>Repository access</b>: <b>All repositories</b>. <b>Permissions</b> → <b>Contents</b> → <b>Read-only</b>.</li>
+      <li><b>Generate token</b>, copie e cole aqui.</li></ol>
+      <input class="bCampo" id="campoChave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
+      <button class="btn bBtn sec" id="salvarChave">Conectar com a chave</button></details>
     ${erro ? `<p class="bTexto" style="color:var(--cobre)">${esc(erro)}</p>` : ""}
   </div>`;
+  if ($("#entrarGH")) $("#entrarGH").onclick = entrarComGitHub;
   $("#salvarChave").onclick = async () => {
     const v = $("#campoChave").value.trim();
     if (!v) return $("#campoChave").focus();
-    guardado("token", v);
+    ["renovar", "expira"].forEach(k => guardado(k, null)); guardado("modo", "chave"); guardado("token", v);
     try { const u = await gh("/user"); usuario = u.login; guardado("usuario", usuario); await carregarLista(true); agendar(); modalGuia(true); }
     catch (e) { guardado("token", null); telaChave(e.chave ? "Essa chave não foi aceita. Confira se copiou inteira." : e.message); }
   };
@@ -127,6 +170,11 @@ async function verificar() {
   try {
     const u = await gh("/user"); ok(true, `Chave aceita (conta ${esc(u.login)}).`);
     const lista = projetos.filter(p => p.repo.name !== ENTRADA);
+    if (guardado("modo") === "app") {
+      const inst = await gh("/user/installations").catch(() => ({total_count: 0}));
+      ok(inst.total_count > 0, "App Maestro de bolso instalado nos seus repositórios.",
+        `Sem ele não dá para ler os projetos. <a href="https://github.com/apps/${LOGIN.app}/installations/new" target="_blank" rel="noopener">Instalar agora</a> e escolher <b>All repositories</b>.`);
+    }
     ok(lista.length > 0, `${lista.length} projeto(s) do Maestro encontrados.`, "Se esperava ver projetos, confira na chave o <b>All repositories</b> e a permissão <b>Contents</b>.");
     ok(projetos.some(p => p.repo.name === ENTRADA), "Entrada de projetos novos (projetos-novos) pronta.", "Sem ela o botão Projeto novo não cria o repositório sozinho. Prepare pelo Maestro do PC.");
     const vivos = lista.filter(p => p.estado).length;
@@ -314,7 +362,7 @@ document.addEventListener("click", ev => {
     guia: () => modalGuia(),
     fechar: fecharModal,
     chave: () => { guardado("token", null); telaChave(); },
-    sair: () => { ["token", "usuario", "cache"].forEach(k => guardado(k, null)); usuario = ""; projetos = []; fecharModal(); telaChave(); },
+    sair: () => { ["token", "usuario", "cache", "renovar", "expira", "modo"].forEach(k => guardado(k, null)); usuario = ""; projetos = []; fecharModal(); telaChave(); },
   })[alvo.dataset.acao]?.();
 });
 window.addEventListener("popstate", () => { if (aberto) { aberto = null; desenharLista(); carregarLista(); agendar(); } });
@@ -327,5 +375,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catc
 try { const c = JSON.parse(guardado("cache") || "null"); if (c) { usuario = c.usuario; projetos = c.projetos; } } catch {}
 usuario ||= guardado("usuario") || "";
 aplicarTema(guardado("tema") || "steampunk");
-if (!guardado("token")) telaChave();
-else carregarLista().then(agendar);
+concluirLogin().then(voltou => {
+  if (voltou) return;
+  if (!guardado("token")) telaChave();
+  else carregarLista().then(agendar);
+});
