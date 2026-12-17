@@ -246,8 +246,10 @@ function carregarLista(mostrar = false) {
       const estados = await Promise.all(repos.map(r => estadoDe(r.full_name).catch(() => null)));
       projetos = repos.map((r, i) => ({repo: r, estado: estados[i]}));
       guardado("cache", JSON.stringify({usuario, projetos: projetos.map(p => ({repo: {name: p.repo.name, full_name: p.repo.full_name, description: p.repo.description, pushed_at: p.repo.pushed_at, html_url: p.repo.html_url}, estado: p.estado}))}));
+      carregando = false;
       if (!aberto) desenharLista();
     } catch (e) {
+      carregando = false;
       if (e.chave) { guardado("token", null); return telaChave(e.message); }
       if (!aberto) desenharLista(e);
     } finally { carregando = false; $("#btAtualizar").classList.remove("girando"); }
