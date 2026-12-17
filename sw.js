@@ -1,4 +1,4 @@
-// Maestro de bolso: guarda a página para abrir rápido e sem rede; os dados do GitHub sempre vêm da rede.
+// Maestro de bolso: busca sempre a versão mais nova e guarda uma cópia para abrir sem internet.
 const CACHE = "bolso-098c463bf3";
 const CASCA = ["./", "index.html", "app.css", "app.js", "temas.css", "maestro-temas.js", "manifest.webmanifest", "icone-192.png", "icone-512.png", "icone-180.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CASCA))); self.skipWaiting(); });
@@ -8,5 +8,9 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin) return;
-  e.respondWith(caches.match(e.request, {ignoreSearch: true}).then(r => r || fetch(e.request)));
+  // rede primeiro (sempre a versão mais nova); sem internet, a cópia guardada
+  e.respondWith(fetch(e.request).then(r => {
+    if (r.ok) { const c = r.clone(); caches.open(CACHE).then(k => k.put(e.request, c)); }
+    return r;
+  }).catch(() => caches.match(e.request, {ignoreSearch: true})));
 });
