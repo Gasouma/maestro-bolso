@@ -408,6 +408,44 @@ function modalTemas() {
     <button class="btn bBtn sec" data-acao="fechar">Fechar</button>`);
 }
 
+// ------------------------------------------------------------------ menu lateral (gaveta à esquerda)
+function desenharMenu() {
+  const lista = projetos.filter(p => p.repo.name !== ENTRADA);
+  const logado = !!guardado("token");
+  const avisos = guardado("avisos") === "sim" && "Notification" in window && Notification.permission === "granted";
+  const android = usuario && /Android/i.test(navigator.userAgent) && !document.referrer.startsWith("android-app://");
+  $(".bMenu").innerHTML = `
+    <div class="bMenuTopo"><span class="bMarca">${$("#marca").innerHTML}</span><span class="placa">Maestro</span>
+      <button class="bIb bMenuFecha" data-acao="fecharMenu" aria-label="Fechar o menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+    ${usuario ? `<p class="bSub bConta">Conectado como <b>${esc(usuario)}</b></p>` : ""}
+    ${logado ? `<h3>Projetos</h3>
+      <button class="bItem ${!aberto ? "on" : ""}" data-acao="menuLista">${ico("voltar")}<span>Todos os projetos</span></button>
+      ${lista.map(p => { const st = situacao(p.estado).cls;
+        return `<button class="bItem ${aberto === p.repo.full_name ? "on" : ""}" data-abrir="${esc(p.repo.full_name)}"><i class="bPonto ${st}"></i><span>${esc(nomeBonito(p.repo))}</span>${p.estado?.contexto?.pct >= 75 ? `<b class="bQuente">${p.estado.contexto.pct}%</b>` : ""}</button>`; }).join("")}
+      <button class="bItem" data-acao="menuNovo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span>Projeto novo</span></button>` : ""}
+    <h3>Ajustes</h3>
+    <button class="bItem" data-acao="menuTema"><span class="bAmostra" style="background:${TEMAS[temaAtual()].amostra}"></span><span>Tema: ${esc(TEMAS[temaAtual()].nome)}</span></button>
+    ${logado && "Notification" in window ? `<button class="bItem" data-acao="${avisos ? "desligarAvisos" : "avisos"}"><i class="bPonto ${avisos ? "esp" : ""}"></i><span>${avisos ? "Avisos de respostas ligados" : "Avisar quando um chat responder"}</span></button>` : ""}
+    ${logado ? `<button class="bItem" data-acao="guia">${ico("abrir")}<span>Guia e verificação</span></button>` : ""}
+    ${android ? `<a class="bItem" href="https://github.com/${esc(usuario)}/maestro-bolso/releases/latest/download/Maestro-de-bolso.apk">${ico("abrir")}<span>Baixar o app para Android</span></a>` : ""}
+    ${logado ? `<button class="bItem bSair" data-acao="sair"><span>Desligar do GitHub neste aparelho</span></button>` : ""}`;
+}
+function abrirMenu() {
+  desenharMenu();
+  const g = $("#bGaveta"); g.hidden = false; requestAnimationFrame(() => g.classList.add("aberta"));
+  $("#btMenu").setAttribute("aria-expanded", "true");
+  setTimeout(() => $(".bMenu .bItem.on, .bMenu .bItem")?.focus({preventScroll: true}), 250);
+}
+function fecharMenu() {
+  const g = $("#bGaveta"); if (g.hidden) return;
+  g.classList.remove("aberta"); $("#btMenu").setAttribute("aria-expanded", "false");
+  setTimeout(() => { g.hidden = true; }, 220);
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape") fecharMenu(); });
+// arrastar da gaveta para a esquerda fecha
+{ let x0 = null; document.addEventListener("touchstart", e => { if (e.target.closest(".bMenu")) x0 = e.touches[0].clientX; }, {passive: true});
+  document.addEventListener("touchend", e => { if (x0 !== null && x0 - e.changedTouches[0].clientX > 60) fecharMenu(); x0 = null; }, {passive: true}); }
+
 function aplicarTema(t) {
   if (!TEMAS[t]) t = "steampunk";
   document.body.dataset.tema = t; guardado("tema", t);
@@ -438,11 +476,16 @@ document.addEventListener("click", ev => {
   const alvo = ev.target.closest("[data-abrir],[data-acao],[data-tema].bTema");
   if (!alvo) return;
   if (alvo.matches(".bModal") && ev.target !== alvo) return;
+  if (alvo.closest(".bMenu") && alvo.dataset.acao !== "fecharMenu") fecharMenu();
   if (alvo.dataset.abrir) return abrirProjeto(alvo.dataset.abrir).then(agendar);
   if (alvo.classList.contains("bTema")) return aplicarTema(alvo.dataset.tema), modalTemas();
   ({
     voltar: () => history.back(),
     pedir: modalPedir,
+    fecharMenu,
+    menuLista: () => { if (aberto) history.back(); else { desenharLista(); carregarLista(); } },
+    menuNovo: () => { if (aberto) history.back(); setTimeout(modalNovo, aberto ? 80 : 0); },
+    menuTema: modalTemas,
     compactar: modalCompactar,
     copiarCompact: () => navigator.clipboard?.writeText("/compact").then(() => { alvo.textContent = "Copiado!"; }),
     avisos: ligarAvisos,
@@ -456,6 +499,7 @@ document.addEventListener("click", ev => {
 window.addEventListener("popstate", () => { if (aberto) { aberto = null; desenharLista(); carregarLista(); agendar(); } });
 $("#btAtualizar").onclick = () => { aberto ? abrirProjeto(aberto) : carregarLista(true); };  // força também a lista de repositórios
 $("#btTema").onclick = modalTemas;
+$("#btMenu").onclick = abrirMenu;
 $("#fab").onclick = modalNovo;
 
 // ------------------------------------------------------------------ início

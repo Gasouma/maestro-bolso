@@ -18,12 +18,13 @@
 </head>
 <body data-tema="steampunk">
 <header class="bTopo">
-  <span class="bMarca" id="marca"></span>
+  <button class="bIb bMenuBt" id="btMenu" aria-label="Abrir o menu" aria-controls="bGaveta" aria-expanded="false"><span class="bMarca" id="marca"></span></button>
   <span class="placa">Maestro</span>
   <span class="esp"></span>
   <button class="bIb" id="btAtualizar" aria-label="Atualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <button class="bIb" id="btTema" aria-label="Tema e conta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor"/></svg></button>
 </header>
+<div id="bGaveta" class="bGaveta" hidden><div class="bVeu" data-acao="fecharMenu"></div><nav class="bMenu" aria-label="Menu"></nav></div>
 <main id="bTela"></main>
 <button class="btn bBtn bFab" id="fab" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg> Projeto novo</button>
 <div id="bJanela"></div>
