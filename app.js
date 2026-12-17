@@ -272,7 +272,7 @@ function modalTemas() {
   const atual = temaAtual();
   abrirModal(`<h2>Tema</h2><div class="bTemas">${Object.entries(TEMAS).map(([k, t]) =>
     `<button class="bTema ${k === atual ? "on" : ""}" data-tema="${k}" style="background:${t.amostra}">${esc(t.nome)}</button>`).join("")}</div>
-    ${/Android/i.test(navigator.userAgent) && !document.referrer.startsWith("android-app://") ? `<a class="btn bBtn sec" href="https://github.com/${"Gaso" + "uma"}/maestro-bolso/releases/latest/download/Maestro-de-bolso.apk">Baixar o app para Android</a>` : ""}
+    ${usuario && /Android/i.test(navigator.userAgent) && !document.referrer.startsWith("android-app://") ? `<a class="btn bBtn sec" href="https://github.com/${esc(usuario)}/maestro-bolso/releases/latest/download/Maestro-de-bolso.apk">Baixar o app para Android</a>` : ""}
     ${guardado("token") ? `<button class="btn bBtn sec" data-acao="guia">Guia e verificação</button><button class="btn bBtn sec" data-acao="sair">Desligar do GitHub neste aparelho</button>` : ""}
     <button class="btn bBtn sec" data-acao="fechar">Fechar</button>`);
 }
