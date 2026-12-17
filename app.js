@@ -86,9 +86,12 @@ async function concluirLogin() {   // volta do GitHub com ?code=…
   return true;
 }
 
+// sem internet o fetch falha com um TypeError em inglês ("Failed to fetch"): vira uma mensagem que orienta
+const SEM_REDE = "Sem conexão com o GitHub. Confira a internet e toque em Atualizar.";
+const buscar = (url, opc) => fetch(url, opc).catch(() => { const e = new Error(SEM_REDE); e.rede = true; throw e; });
 async function gh(caminho, {cru = false, nulo404 = false} = {}, tentou = false) {
   if (guardado("modo") === "app" && Number(guardado("expira") || 0) - Date.now() < 5 * 60e3) await renovarChave();
-  const r = await fetch(API + caminho, {cache: "no-store", headers: {
+  const r = await buscar(API + caminho, {cache: "no-store", headers: {
     Authorization: "Bearer " + guardado("token"), "X-GitHub-Api-Version": "2022-11-28",
     Accept: cru ? "application/vnd.github.raw+json" : "application/vnd.github+json"}});
   if (r.status === 404 && nulo404) return null;
@@ -105,7 +108,7 @@ const estadoDe = async repo => {
 // GraphQL do GitHub (mesma chave): lista as refs ordenadas por data e lê vários arquivos num pedido só
 async function ghql(query, variables = {}, tentou = false) {
   if (guardado("modo") === "app" && Number(guardado("expira") || 0) - Date.now() < 5 * 60e3) await renovarChave();
-  const r = await fetch(API + "/graphql", {method: "POST", cache: "no-store", headers: {
+  const r = await buscar(API + "/graphql", {method: "POST", cache: "no-store", headers: {
     Authorization: "Bearer " + guardado("token"), "Content-Type": "application/json"}, body: JSON.stringify({query, variables})});
   if (r.status === 401 && !tentou && await renovarChave()) return ghql(query, variables, true);
   if (r.status === 401) { const e = new Error("O acesso ao GitHub expirou. Entre de novo."); e.chave = true; throw e; }
@@ -191,6 +194,9 @@ async function chatsDe(full, forcar = false) {
 // agrupa as sessões por chat lógico (tipo + frente): a atual e o histórico (renovadas e arquivadas)
 const slug = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const ehPrincipal = e => e?.chat?.tipo === "principal";
+// título para mostrar: sem os marcadores da 1ª mensagem ([Chat especializado: X], [Chat principal], [Renovação de …])
+const tituloDe = (e, padrao) => String(e?.chat?.titulo || "").replace(/^(\s*\[(?:chat especializado|chat principal|renova[çc][ãa]o de)[^\]]*\])+\s*/i, "").trim()
+  || (ehPrincipal(e) ? "" : e?.chat?.frente) || padrao;
 const chaveChat = e => ehPrincipal(e) ? "principal" : "esp:" + slug(e.chat.frente || e.chat.titulo || e.sessao);
 function agruparChats(lista) {
   const grupos = new Map();
@@ -216,7 +222,7 @@ function itemSessao(e, comProjeto, noGrupo) {
   const papel = noGrupo ? "" : ehPrincipal(e) ? "Chat principal" : `Especializado: ${e.chat.frente || "sem frente"}`;
   const sub = [papel, p ? nomeBonito(p.repo) : "", e.onde === "nuvem" ? "nuvem" : e.onde ? "PC" : "", quando(e.atualizado)].filter(Boolean).join(" · ");
   return `<button class="bItem bChat" data-acao="conversa" data-repo="${esc(e.repo)}" data-sessao="${esc(e.sessao)}">
-    <i class="bPonto ${st}"></i><span>${esc(e.chat.titulo || "Chat sem título")}<small class="bSub">${esc(sub)}${e.chat.link ? "" : " · só no PC"}</small></span>
+    <i class="bPonto ${st}"></i><span>${esc(tituloDe(e, "Chat sem título"))}<small class="bSub">${esc(sub)}${e.chat.link ? "" : " · só no PC"}</small></span>
     ${e.marca ? `<em class="bMarcaSessao">${esc(e.marca)}</em>` : ""}</button>`;
 }
 function itemGrupo(g, comProjeto) {
@@ -228,7 +234,7 @@ function itemGrupo(g, comProjeto) {
   return `<div class="bGrupo principal">
     <button class="bChatP" data-acao="conversa" data-repo="${esc(e.repo)}" data-sessao="${esc(e.sessao)}">
       <span class="bChatPTopo"><span class="seloMaestro">Maestro</span><span class="bChatPPapel">Chat principal</span><i class="bPonto ${st}"></i></span>
-      <span class="bChatPTit">${esc(e.chat.titulo || "Chat principal")}</span>
+      <span class="bChatPTit">${esc(tituloDe(e, "Chat principal"))}</span>
       <small class="bSub">${esc(sub)}${e.marca ? ` · <b>${esc(e.marca)}</b>` : ""}</small></button>${hist}</div>`;
 }
 
@@ -249,7 +255,7 @@ async function abrirConversa(repo, sessao, todas = false) {
   const marca = e.marca ? `<span class="bChip">${esc(e.marca)}${e.chat.arquivado_em ? " " + quando(e.chat.arquivado_em) : ""}</span>` : e.chat.arquivado ? "" : chip(e);
   const irAtual = g && g.atual !== e ? `<button class="btn bBtn sec" data-acao="conversa" data-repo="${esc(repo)}" data-sessao="${esc(g.atual.sessao)}">Ver a sessão atual deste chat</button>` : "";
   abrirModal(`<div class="bConvTopo"><div class="bLinha">${papel}${marca}</div>
-      <h2>${esc(e.chat.titulo || "Chat sem título")}</h2><p class="bSub" style="margin:0">${esc(sub)}</p></div>
+      <h2>${esc(tituloDe(e, "Chat sem título"))}</h2><p class="bSub" style="margin:0">${esc(sub)}</p></div>
     ${retorno ? `<details class="bRetorno"><summary>Último retorno ao coordenador</summary><div class="md bTexto">${md(retorno)}</div></details>` : ""}
     <div class="bConvMsgs" id="bConv"><p class="bSub">Lendo a conversa…</p></div>
     <div class="bConvPe">${e.chat.link ? `<a class="btn bBtn" href="${esc(e.chat.link)}" target="_blank" rel="noopener">${ico("abrir")} Abrir no app do Claude</a>`
@@ -305,7 +311,8 @@ function progresso(etapas) {
   return `<div class="bBarra" title="${f} de ${etapas.length} etapas"><i style="width:${Math.round(100 * f / etapas.length)}%"></i></div>`;
 }
 function aviso(txt, chave) {
-  return `<div class="bCard bAviso"><p class="bTexto" style="margin:0">${esc(txt)}</p>${chave ? '<button class="btn bBtn" data-acao="chave">Cadastrar a chave de novo</button>' : ""}</div>`;
+  return `<div class="bCard bAviso"><p class="bTexto" style="margin:0">${esc(txt)}</p>${chave ? '<button class="btn bBtn" data-acao="chave">Cadastrar a chave de novo</button>'
+    : '<button class="btn bBtn sec" data-acao="tentar">Tentar de novo</button>'}</div>`;
 }
 
 // ------------------------------------------------------------------ telas
@@ -404,7 +411,7 @@ function desenharLista(erro) {
       ${progresso(p.estado?.etapas)}
       <p class="bSub" style="margin:2px 0 0">${p.estado?.pedido ? "Último pedido: " + esc(p.estado.pedido.slice(0, 110)) : "Ainda sem pedidos registrados."}</p>
       <p class="bSub" style="margin:4px 0 0">${p.estado ? `Atualizado ${quando(p.estado.atualizado)}, ${ondeTxt(p.estado)}` : `Última mudança ${quando(p.repo.pushed_at)}`}${p.estado?.contexto?.pct >= 75 ? ` · <b class="bQuente">contexto ${p.estado.contexto.pct}%</b>` : ""}</p>
-    </button>`).join("") : (carregando ? `<div class="bCard bVazio"><p class="bTexto">Lendo seus projetos…</p></div>` :
+    </button>`).join("") : (carregando ? `<div class="bCard bVazio"><p class="bTexto">Lendo seus projetos…</p></div>` : erro ? "" :
       `<div class="bCard bVazio"><p class="bTexto">Nenhum projeto com o Maestro ainda. Comece um pelo botão Projeto novo.</p></div>`));
   $("#fab").hidden = !usuario;
 }
@@ -597,7 +604,7 @@ function botaoPrincipal(full, chats) {
 function modalPrincipalPC() {
   const full = detalhe.p.repo.full_name, pr = principalDe(detalhe.chats);
   abrirModal(`<h2>O chat principal está no PC</h2>
-    <p class="bTexto">O chat principal deste projeto (“${esc(pr.chat.titulo)}”, ${quando(pr.atualizado)}) foi aberto no PC sem o Remote Control, então o celular não tem como entrar nele.</p>
+    <p class="bTexto">O chat principal deste projeto (“${esc(tituloDe(pr, "Chat principal"))}”, ${quando(pr.atualizado)}) foi aberto no PC sem o Remote Control, então o celular não tem como entrar nele.</p>
     <p class="bTexto">Para continuar nele pelo celular, ligue o <b>Remote Control</b> nesse chat no PC: daí em diante ele aparece aqui com o botão de voltar.</p>
     <a class="btn bBtn sec" href="${linkClaude(full, MSG_PRINCIPAL)}" target="_blank" rel="noopener">${ico("abrir")} Começar outro chat principal aqui</a>
     <p class="bSub">Use só se não der para esperar: o do PC continua existindo, e os dois passam a coordenar o projeto.</p>
@@ -758,6 +765,7 @@ document.addEventListener("click", ev => {
     guia: () => modalGuia(),
     fechar: fecharModal,
     chave: () => { guardado("token", null); telaChave(); },
+    tentar: () => carregarLista(true),
     sair: () => { ["token", "usuario", "cache", "renovar", "expira", "modo"].forEach(k => guardado(k, null)); usuario = ""; projetos = []; fecharModal(); telaChave(); },
   })[alvo.dataset.acao]?.();
 });

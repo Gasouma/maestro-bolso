@@ -482,7 +482,9 @@ table.t th:first-child,table.t td:first-child{text-align:left}
 @keyframes enche{from{width:0!important}}
 
 /* ===================================================================== avisos, modal, login */
-#toasts{position:fixed;top:74px;right:18px;z-index:70;display:flex;flex-direction:column;gap:10px;width:380px;max-width:calc(100vw - 36px)}
+#toasts{position:fixed;top:74px;right:18px;z-index:70;display:flex;flex-direction:column;gap:10px;width:380px;max-width:calc(100vw - 36px);
+  max-height:calc(100vh - 86px);overflow:hidden auto;overscroll-behavior:contain;padding:0 4px 6px 10px;margin-right:-4px;scrollbar-width:thin}
+#toasts>*{flex:none}
 .toast{padding:11px 14px;border-radius:10px;--fundo:var(--sup1);animation:desliza .45s cubic-bezier(.2,.9,.3,1.25)}
 .toast.sai{animation:saiToast .3s ease-in forwards}
 @keyframes desliza{from{transform:translateX(115%)}}
@@ -526,6 +528,9 @@ table.t th:first-child,table.t td:first-child{text-align:left}
 /* ===================================================================== seletor de temas */
 .temaWrap{position:relative}
 .menuTemas{position:absolute;top:44px;right:-6px;width:340px;padding:12px;border-radius:14px;--fundo:var(--sup1);z-index:60;display:grid;gap:8px;animation:pendura .5s cubic-bezier(.25,.9,.3,1.1);text-transform:none}
+/* o menu de temas nunca sai da tela: rola por dentro e, no celular, ocupa a largura toda */
+.menuTemas{max-height:calc(100vh - 74px);overflow:auto;overscroll-behavior:contain}
+@media (max-width:700px){.menuTemas{position:fixed;top:62px;left:8px;right:8px;width:auto}}
 .opTema{display:grid;grid-template-columns:62px 1fr;gap:4px 12px;align-items:center;padding:8px;border-radius:10px;cursor:pointer;border:1px solid transparent;transition:transform .15s,border-color .15s,background .15s}
 .opTema:hover{transform:translateX(-3px);border-color:var(--linhaCor);background:#ffffff08}
 .opTema.on{border-color:var(--brilho);background:color-mix(in srgb,var(--brilho) 10%,transparent)}
@@ -796,7 +801,7 @@ body:not([data-tema="steampunk"]) .marcaGrande{display:inline-block}
   box-shadow:0 0 0 1px #000,0 4px 12px #000c,inset 0 0 14px #000}
 .tela svg{display:block;width:100%;height:100%}
 .tela::after{content:"";position:absolute;inset:0;border-radius:7px;pointer-events:none;background:linear-gradient(170deg,#ffffff1c,transparent 40%),repeating-linear-gradient(0deg,transparent 0 2px,#0000001a 2px 3px)}
-.telaTxt{position:absolute;right:8px;bottom:3px;z-index:4;font:11px var(--placa);letter-spacing:.12em;text-transform:uppercase;color:var(--latao1);text-shadow:0 1px 2px #000,0 0 6px #000}
+.telaTxt{position:absolute;right:16px;bottom:4px;z-index:4;padding:0 6px;border-radius:4px;line-height:1.45;background:#000a;box-shadow:0 0 6px 2px #000a;font:11px var(--placa);letter-spacing:.12em;text-transform:uppercase;color:var(--latao1);text-shadow:0 1px 2px #000,0 0 6px #000}
 .tela.vivo .telaTxt{color:var(--brilho);text-shadow:0 0 8px var(--brilho),0 1px 2px #000}
 @media (max-width:1250px){.tela{display:none}}
 .tela svg *{transform-box:fill-box;transform-origin:center;animation-duration:calc(var(--d,3s) * var(--vel,1));animation-iteration-count:infinite;animation-timing-function:linear}
@@ -846,7 +851,7 @@ body.ativo .tela{--vel:.45}
 @keyframes tPetala{from{transform:translate(-10px,4px) rotate(0)}50%{transform:translate(130px,24px) rotate(200deg)}to{transform:translate(275px,10px) rotate(400deg)}}
 /* ===================================================================== painéis ajustáveis (docas) */
 aside.esq{display:flex;flex-direction:column;overflow:hidden!important;padding-bottom:14px!important}
-.topoEsq{flex:none;max-height:42%;overflow:auto;margin-bottom:8px}
+#novoChat{margin-left:auto;margin-right:6px}
 .docas{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden!important}
 .doca{display:flex;flex-direction:column;flex:1 1 0;min-height:92px;position:relative}
 .doca.recolhida{flex:0 0 auto!important;min-height:0}
@@ -886,9 +891,11 @@ body.reordenando,body.reordenando *{cursor:grabbing!important;user-select:none}
 .sugCorpo>b{font:15px var(--placa);text-transform:uppercase;letter-spacing:.06em;color:var(--latao1)}
 .sugCorpo p{margin:5px 0 9px;font:13.5px/1.5 var(--leitura);color:var(--texto2)}
 .sugCorpo code{font:12.5px var(--mono);color:var(--brilho);background:#ffffff10;padding:0 4px;border-radius:4px}
-.sugAcoes{display:flex;gap:8px}
+.sugAcoes{display:flex;gap:8px;flex-wrap:wrap}
+.sugCorpo{min-width:0;flex:1}
 
-#demoPlaca{position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:100;pointer-events:none;font-size:13px;padding:4px 16px;white-space:nowrap;animation:pendura .5s cubic-bezier(.25,.9,.3,1.1)}
+#demoPlaca{position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:100;pointer-events:none;font-size:13px;padding:4px 16px;white-space:normal;text-align:center;width:max-content;max-width:calc(100vw - 24px);animation:pendura .5s cubic-bezier(.25,.9,.3,1.1)}
+body:has(#demoPlaca:not(.saindo)) .seloFoco{opacity:0}  /* a placa da simulação fica no lugar do selo */
 #demoPlaca b{color:var(--placaTxt);text-decoration:underline;text-underline-offset:3px}
 #demoPlaca.saindo{transition:opacity .4s,transform .4s;opacity:0;transform:translate(-50%,-20px)}
 .alivio{position:fixed;inset:0;z-index:99;pointer-events:none;background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--brilho) 35%,transparent),transparent 70%);animation:alivio 1.1s ease-out forwards}
@@ -1036,8 +1043,11 @@ body[data-tema="classico"] .usoIco{animation:usoBatuta 1s ease-in-out infinite a
 /* ===================================================================== textos inteiros: nada é cortado com reticências, quebra linha */
 .chatItem .n{white-space:normal;align-items:flex-start;overflow:visible}
 .chatItem .n .st,.chatItem .n .iPrinc{margin-top:4px}
+/* os botões do item (minimizar/fechar) reservam espaço só na 1ª linha do título: palavras longas não quebram letra a letra */
+.chatItem:is(:hover,.foco) .n:not(:has(.badge)){padding-right:4px}
+.chatItem:is(:hover,.foco) .n:not(:has(.badge)) span.t::before{content:"";float:right;width:50px;height:1em}
 .chatItem .n span.t,.mchip span.t,.proj .nome,.sess .tt,.obra .n,.obra .i,.pcab .estadoTxt,.cabAgentes .sub,.medidor .nm span,.tpasta,.docaCab .sub,
-details.tool summary,details.pensar summary,textarea::placeholder{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+details.tool summary,details.pensar summary,textarea::placeholder{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;hyphens:auto}
 .chatItem .info{white-space:normal;flex-wrap:wrap;overflow:visible;row-gap:2px}
 .chatItem .info span{overflow:visible;text-overflow:clip}
 .mchip{border-radius:14px}
@@ -1048,7 +1058,9 @@ details.tool summary,details.pensar summary,textarea::placeholder{white-space:no
 .obra .n .st{margin-top:4px}
 .docaCab{flex-wrap:wrap;row-gap:2px}
 .docaCab .sub{flex:1 1 90px;line-height:1.25}
-.placa.tt{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.3}
+.docaCab .sub:empty{display:none}
+.docaSeta{margin-left:auto}  /* a seta fica sempre à direita, mesmo quando o cabeçalho quebra linha */
+.placa.tt{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;hyphens:auto;line-height:1.3}
 .pcab .estadoTxt{flex:0 1 auto}
 .tpasta{word-break:break-all}
 details.tool summary,details.pensar summary{align-items:flex-start}
@@ -1499,3 +1511,30 @@ body[data-tema="zen"] .astro .arco{stroke-width:4}
 .passos li.falta>b{border-color:var(--cobre);color:var(--cobre)}
 .passos h4{margin:0 0 3px;color:var(--latao1)}
 .passos code{user-select:all}
+/* guia de primeiro uso (Configuração) */
+.guia{border-radius:12px;padding:12px 14px 10px;margin:0 0 16px;--fundo:color-mix(in srgb,var(--sup1) 80%,#000)}
+.guia>h3{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.guiaConta{font-size:12px;color:var(--fraco)}
+.trilha{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:8px}
+.trilha button{width:100%;height:100%;display:grid;grid-template-columns:26px 1fr;grid-template-rows:auto auto auto;column-gap:8px;row-gap:2px;align-items:start;text-align:left;
+  padding:8px 10px;border:1px solid var(--linhaCor);border-radius:10px;background:#0003;color:var(--texto);font:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer}
+.trilha button:hover:not(:disabled){border-color:var(--latao3)}
+.trilha button:focus-visible{outline:2px solid var(--latao1);outline-offset:2px}
+.trilha button:disabled{cursor:default;opacity:.55}
+.trilha b{grid-row:1/4;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--latao3);font-size:13px}
+.trilha .tt{color:var(--latao1);font-size:12.5px;line-height:1.3}
+.trilha .ts{color:var(--fraco);font-size:11.5px;line-height:1.3}
+.trilha .te{font-size:11px;color:var(--fraco)}
+.trilha .ok b{background:var(--latao2);color:#1a1206;border-color:var(--latao2)}
+.trilha .ok .te{color:var(--esmeralda,#5fbf8a)}
+.trilha .atual button{border-color:var(--ambar,#ffb547);box-shadow:0 0 0 1px var(--ambar,#ffb547),0 0 14px color-mix(in srgb,var(--ambar,#ffb547) 30%,transparent)}
+.trilha .atual b{border-color:var(--ambar,#ffb547);color:var(--ambar,#ffb547)}
+.trilha .atual .te{color:var(--ambar,#ffb547)}
+.guiaDepois{margin-top:10px;border-top:1px dashed var(--linhaCor);padding-top:8px}
+.guiaDepois summary{cursor:pointer;color:var(--latao1);font-size:12.5px}
+.guiaDepois summary:focus-visible{outline:2px solid var(--latao1);outline-offset:2px}
+.guiaDepois h4{margin:12px 0 4px;color:var(--latao1);font-family:var(--placa);text-transform:uppercase;letter-spacing:.06em;font-size:12.5px}
+.guiaDepois ol,.guiaDepois ul{margin:4px 0;padding-left:20px}
+#configCorpo a{color:var(--latao1);text-underline-offset:2px}
+#configCorpo a:hover{color:var(--brilho)}
+#configCorpo .pulsoSec{animation:pulsoSec 1s ease-out;border-radius:10px}

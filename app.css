@@ -166,3 +166,30 @@ a{color:var(--latao2)}
 .bRetorno>summary{cursor:pointer;font-size:12px;letter-spacing:.08em;color:var(--latao2)}
 .bRetorno .md{padding:8px 2px}
 @media (prefers-reduced-motion:reduce){.bHist>summary::before{transition:none}}
+
+/* revisão de 17/12/2026 (QA do celular): alvos de toque de 44 px sem mudar o desenho */
+.bIb,.bHist>summary{position:relative}
+.bIb::after{content:"";position:absolute;inset:-4px;border-radius:50%}
+.bMenuFecha::after{inset:-6px}
+.bHist>summary::after{content:"";position:absolute;inset:-6px 0}
+.bVoltar{min-height:44px}
+.bAbas button{min-height:44px}
+input.bCampo{min-height:44px}
+#bTela details>summary,.bModal details>summary{min-height:44px;padding:10px 0;box-sizing:border-box;cursor:pointer}
+/* nomes dos temas legíveis também sobre as amostras claras (steampunk, claude, clássico) */
+.bTema{text-shadow:0 1px 2px #000,0 0 6px #000,0 0 10px #000c}
+/* a bolinha de estado sobre a placa de latão some (latão sobre latão): fica escura e pulsando */
+.bChatP .bPonto.trab{background:var(--placaTxt);box-shadow:0 0 0 1px var(--placaTxt),0 0 6px var(--placaTxt)}
+/* botões com fonte larga (clássico, sintetizador) ou tela estreita: o texto quebra linha em vez de ser cortado */
+.bBtn{white-space:normal;text-wrap:balance;text-align:center;line-height:1.25}
+.bBtn svg{flex:none}
+/* nos guias, o título da etapa seguinte não encosta no botão de cima */
+.bModal .bBtn+h3,.bModal .bBtn+p.bSub,.bModal a.bBtn+p.bSub{margin-top:14px}
+/* padrão e matrix: ícones do topo e o X do menu sumiam (azul sobre azul, verde-escuro sobre preto); o tema não usa maiúsculas, nem nos itens do menu */
+body[data-tema="padrao"] .bIb,body[data-tema="matrix"] .bIb{color:var(--placaTxt)}
+body[data-tema="padrao"] .bItem,body[data-tema="padrao"] .bAbas button{text-transform:none;letter-spacing:0}
+/* área segura também nas laterais (celular deitado, com recorte da câmera do lado) */
+body{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+.bFab{right:calc(env(safe-area-inset-right) + 16px)}
+.bMenu{padding-left:calc(env(safe-area-inset-left) + 12px);width:calc(min(84vw,330px) + env(safe-area-inset-left))}
+.bModal>.bCard{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}

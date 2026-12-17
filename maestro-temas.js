@@ -216,7 +216,7 @@ function astrolabio(itens, total, ativos = []){
     : `<circle cx="150" cy="150" r="27" fill="url(#gOrbe)" style="stroke:var(--linhaCor)" stroke-width="2"/>`;
   // no steampunk com uma só engrenagem ativa, o número sai do eixo e vai para baixo
   const umaEng = tema === "steampunk" && ativos.length === 1;
-  const txtCor = tema === "zen" ? "#f2ece0" : tema === "abismo" ? "#c9fff5" : tema === "sintetizador" ? "#ffffff" : "var(--placaTxt)";
+  const txtCor = tema === "zen" ? "#f2ece0" : tema === "classico" ? "#f5e6b8" : tema === "abismo" ? "#c9fff5" : tema === "sintetizador" ? "#ffffff" : "var(--placaTxt)";
   const txtSombra = tema === "sintetizador" ? `stroke="#1a0b2e" stroke-width="3" paint-order="stroke" ` : "";
   const ty = umaEng ? 228 : 150;
   const placaNum = umaEng ? `<rect x="118" y="${ty - 14}" width="64" height="30" rx="6" fill="#140c04" stroke="url(#gLatao)" stroke-width="1.5"/>` : "";
