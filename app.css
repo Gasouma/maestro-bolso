@@ -36,9 +36,9 @@ textarea.bCampo,input.bCampo{width:100%;margin-top:8px;padding:10px 12px;border-
 textarea.bCampo{min-height:92px;resize:vertical}
 .bEtapas{list-style:none;margin:0;padding:0}
 .bEtapas li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed #ffffff14}
-.bEtapas li b{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;border:1px solid var(--latao3)}
-.bEtapas li.feita b{background:var(--latao2);color:var(--latao4)}
-.bEtapas li.andando b{border-color:var(--latao2);box-shadow:0 0 8px var(--latao2);animation:pisca 1.2s infinite}
+.bEtapas li>b{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;border:1px solid var(--latao3)}
+.bEtapas li.feita>b{background:var(--latao2);color:var(--latao4)}
+.bEtapas li.andando>b{border-color:var(--latao2);box-shadow:0 0 8px var(--latao2);animation:pisca 1.2s infinite}
 .bBarra{height:6px;border-radius:9px;background:#0005;overflow:hidden;margin:6px 0 10px}
 .bBarra i{display:block;height:100%;background:var(--latao2);transition:width .6s}
 .bLista{margin:0;padding-left:18px}

@@ -57,7 +57,7 @@ async function concluirLogin() {   // volta do GitHub com ?code=…
   try {
     guardarChaves(await pedirLogin("/token", {code}));
     const u = await gh("/user"); usuario = u.login; guardado("usuario", usuario);
-    await carregarLista(true); agendar(); modalGuia(true);
+    carregarLista(true).then(agendar); modalGuia(true);
   } catch (e) { guardado("token", null); telaChave("Não deu para entrar: " + e.message); }
   return true;
 }
@@ -158,7 +158,7 @@ function telaChave(erro = "") {
     const v = $("#campoChave").value.trim();
     if (!v) return $("#campoChave").focus();
     ["renovar", "expira"].forEach(k => guardado(k, null)); guardado("modo", "chave"); guardado("token", v);
-    try { const u = await gh("/user"); usuario = u.login; guardado("usuario", usuario); await carregarLista(true); agendar(); modalGuia(true); }
+    try { const u = await gh("/user"); usuario = u.login; guardado("usuario", usuario); carregarLista(true).then(agendar); modalGuia(true); }
     catch (e) { guardado("token", null); telaChave(e.chave ? "Essa chave não foi aceita. Confira se copiou inteira." : e.message); }
   };
 }
@@ -168,19 +168,20 @@ async function verificar() {
   const itens = [];
   const ok = (bom, txt, dica = "") => itens.push(`<li class="${bom ? "feita" : ""}"><b>${bom ? "✓" : "!"}</b><span class="bTexto">${txt}${!bom && dica ? `<br><span class="bSub">${dica}</span>` : ""}</span></li>`);
   try {
-    const u = await gh("/user"); ok(true, `Chave aceita (conta ${esc(u.login)}).`);
+    const app = guardado("modo") === "app";
+    const [u, inst] = await Promise.all([gh("/user"), app ? gh("/user/installations").catch(() => ({total_count: 0})) : null, ultimaCarga]);
+    ok(true, `Acesso aceito (conta ${esc(u.login)}).`);
+    if (app) ok(inst.total_count > 0, "App Maestro de bolso instalado nos seus repositórios.",
+      `Sem ele não dá para ler os projetos. <a href="https://github.com/apps/${LOGIN.app}/installations/new">Instalar agora</a> e escolher <b>All repositories</b>.`);
     const lista = projetos.filter(p => p.repo.name !== ENTRADA);
-    if (guardado("modo") === "app") {
-      const inst = await gh("/user/installations").catch(() => ({total_count: 0}));
-      ok(inst.total_count > 0, "App Maestro de bolso instalado nos seus repositórios.",
-        `Sem ele não dá para ler os projetos. <a href="https://github.com/apps/${LOGIN.app}/installations/new" target="_blank" rel="noopener">Instalar agora</a> e escolher <b>All repositories</b>.`);
-    }
-    ok(lista.length > 0, `${lista.length} projeto(s) do Maestro encontrados.`, "Se esperava ver projetos, confira na chave o <b>All repositories</b> e a permissão <b>Contents</b>.");
+    ok(lista.length > 0, `${lista.length} projeto(s) do Maestro encontrados.`, app ? "Aparecem depois de instalar o app em <b>All repositories</b>." : "Confira na chave o <b>All repositories</b> e a permissão <b>Contents</b>.");
     ok(projetos.some(p => p.repo.name === ENTRADA), "Entrada de projetos novos (projetos-novos) pronta.", "Sem ela o botão Projeto novo não cria o repositório sozinho. Prepare pelo Maestro do PC.");
     const vivos = lista.filter(p => p.estado).length;
     ok(vivos > 0, `${vivos} projeto(s) já mostram o andamento das sessões.`, "Normal no começo: o andamento aparece depois da primeira sessão aberta em cada projeto.");
-    const r = lista[0] && await gh(`/repos/${lista[0].repo.full_name}/contents/MEMORIA.md`, {cru: true, nulo404: true}).then(() => true, () => false);
-    if (lista[0]) ok(r, "Leitura dos arquivos dos projetos funcionando.", "Falta a permissão <b>Contents (Read-only)</b> na chave.");
+    if (lista[0]) {
+      const r = await gh(`/repos/${lista[0].repo.full_name}/contents/MEMORIA.md`, {cru: true, nulo404: true}).then(() => true, () => false);
+      ok(r, "Leitura dos arquivos dos projetos funcionando.", "Falta a permissão <b>Contents (Read-only)</b>.");
+    }
   } catch (e) { ok(false, esc(e.message)); }
   return `<ul class="bEtapas">${itens.join("")}</ul>`;
 }
@@ -200,8 +201,12 @@ function desenharLista(erro) {
   const novos = projetos.find(p => p.repo.name === ENTRADA);
   const ordem = [...lista].sort((a, b) => (situacao(b.estado).cls === "trab") - (situacao(a.estado).cls === "trab")
     || new Date(b.estado?.atualizado || b.repo.pushed_at) - new Date(a.estado?.atualizado || a.repo.pushed_at));
-  tela.innerHTML = (erro ? aviso(erro.message, erro.chave) : "") +
-    (ordem.length ? ordem.map(p => `
+  const instalar = semInstalacao ? `<div class="bCard bAviso"><h2>Falta um passo</h2>
+    <p class="bTexto">Você entrou, mas o app <b>Maestro de bolso</b> ainda não foi instalado nos seus repositórios. Sem isso o GitHub não deixa ele ler os projetos.</p>
+    <a class="btn bBtn" href="https://github.com/apps/${LOGIN.app}/installations/new">${ico("abrir")} Instalar nos meus repositórios</a>
+    <p class="bSub">No GitHub, escolha <b>All repositories</b> e toque em <b>Install</b>. Você volta para cá sozinho.</p></div>` : "";
+  tela.innerHTML = instalar + (erro ? aviso(erro.message, erro.chave) : "") +
+    (ordem.length || semInstalacao ? ordem.map(p => `
     <button class="bCard" data-abrir="${esc(p.repo.full_name)}">
       <div class="bLinha" style="justify-content:space-between"><h2>${esc(nomeBonito(p.repo))}</h2>${chip(p.estado)}</div>
       ${progresso(p.estado?.etapas)}
@@ -212,21 +217,34 @@ function desenharLista(erro) {
   $("#fab").hidden = !usuario;
 }
 
-async function carregarLista(mostrar = false) {
-  if (carregando) return;
-  carregando = true; $("#btAtualizar").classList.add("girando");
-  if (mostrar) desenharLista();
-  try {
-    if (!usuario) { usuario = (await gh("/user")).login; guardado("usuario", usuario); }
-    const repos = (await gh("/user/repos?per_page=100&sort=pushed&affiliation=owner")).filter(r => (r.topics || []).includes("maestro"));
-    const estados = await Promise.all(repos.map(r => estadoDe(r.full_name).catch(() => null)));
-    projetos = repos.map((r, i) => ({repo: r, estado: estados[i]}));
-    guardado("cache", JSON.stringify({usuario, projetos: projetos.map(p => ({repo: {name: p.repo.name, full_name: p.repo.full_name, description: p.repo.description, pushed_at: p.repo.pushed_at, html_url: p.repo.html_url}, estado: p.estado}))}));
-    if (!aberto) desenharLista();
-  } catch (e) {
-    if (e.chave) { guardado("token", null); return telaChave(e.message); }
-    if (!aberto) desenharLista(e);
-  } finally { carregando = false; $("#btAtualizar").classList.remove("girando"); }
+let reposEm = 0, semInstalacao = false, ultimaCarga = Promise.resolve();
+const REPOS_MS = 10 * 60e3;   // a lista de repositórios (100 KB) muda pouco; o andamento é o que se atualiza
+
+function carregarLista(mostrar = false) {
+  if (carregando) return ultimaCarga;
+  ultimaCarga = (async () => {
+    carregando = true; $("#btAtualizar").classList.add("girando");
+    if (mostrar) desenharLista();
+    try {
+      let repos = projetos.map(p => p.repo);
+      if (mostrar || !repos.length || Date.now() - reposEm > REPOS_MS) {
+        const [lista, eu] = await Promise.all([gh("/user/repos?per_page=100&sort=pushed&affiliation=owner"), usuario ? null : gh("/user")]);
+        if (eu) { usuario = eu.login; guardado("usuario", usuario); }
+        repos = lista.filter(r => (r.topics || []).includes("maestro"));
+        reposEm = Date.now();
+        semInstalacao = !repos.length && guardado("modo") === "app" &&
+          (await gh("/user/installations").catch(() => ({total_count: 1}))).total_count === 0;
+      }
+      const estados = await Promise.all(repos.map(r => estadoDe(r.full_name).catch(() => null)));
+      projetos = repos.map((r, i) => ({repo: r, estado: estados[i]}));
+      guardado("cache", JSON.stringify({usuario, projetos: projetos.map(p => ({repo: {name: p.repo.name, full_name: p.repo.full_name, description: p.repo.description, pushed_at: p.repo.pushed_at, html_url: p.repo.html_url}, estado: p.estado}))}));
+      if (!aberto) desenharLista();
+    } catch (e) {
+      if (e.chave) { guardado("token", null); return telaChave(e.message); }
+      if (!aberto) desenharLista(e);
+    } finally { carregando = false; $("#btAtualizar").classList.remove("girando"); }
+  })();
+  return ultimaCarga;
 }
 
 async function abrirProjeto(full) {
@@ -366,7 +384,7 @@ document.addEventListener("click", ev => {
   })[alvo.dataset.acao]?.();
 });
 window.addEventListener("popstate", () => { if (aberto) { aberto = null; desenharLista(); carregarLista(); agendar(); } });
-$("#btAtualizar").onclick = () => { aberto ? abrirProjeto(aberto) : carregarLista(true); };
+$("#btAtualizar").onclick = () => { aberto ? abrirProjeto(aberto) : carregarLista(true); };  // força também a lista de repositórios
 $("#btTema").onclick = modalTemas;
 $("#fab").onclick = modalNovo;
 
