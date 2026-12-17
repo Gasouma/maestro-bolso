@@ -26,6 +26,9 @@ const ico = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[n]}</svg>
 const LOGIN = {cliente: "Iv23li8Jzgpn97eJxt4V", app: "maestro-de-bolso-gasouma", url: "https://maestro-bolso-login.gasoumagamer.workers.dev"};
 const loginPronto = () => !LOGIN.cliente.startsWith("__");
 const voltaLogin = () => location.origin + location.pathname.replace(/index\.html$/, "");
+// conta dona desta página (<conta>.github.io): é a única que pode usar o "Entrar com GitHub" (o GitHub App é privado)
+const DONO_PAGINA = /\.github\.io$/i.test(location.hostname) ? location.hostname.split(".")[0].toLowerCase() : "";
+const SO_DONO = "O Entrar com GitHub funciona só para a conta dona deste app. Para a sua conta, use a chave só de leitura logo abaixo (3 passos).";
 
 function entrarComGitHub() {
   const st = crypto.randomUUID(); sessionStorage.setItem("bolso.estadoLogin", st);
@@ -49,6 +52,11 @@ async function renovarChave() {   // a chave do app vale 8 h; o refresh token (6
 }
 async function concluirLogin() {   // volta do GitHub com ?code=…
   const q = new URLSearchParams(location.search), code = q.get("code");
+  if (!code && q.get("error")) {   // o GitHub recusou (ex.: app privado de outra conta) ou a pessoa cancelou
+    history.replaceState(null, "", voltaLogin());
+    telaChave(q.get("error") === "access_denied" ? "O acesso não foi autorizado. " + SO_DONO : SO_DONO);
+    return true;
+  }
   if (!code) return false;
   history.replaceState(null, "", voltaLogin());
   const st = sessionStorage.getItem("bolso.estadoLogin"); sessionStorage.removeItem("bolso.estadoLogin");
@@ -59,6 +67,14 @@ async function concluirLogin() {   // volta do GitHub com ?code=…
     // login e instalação num fluxo só: sem o app instalado nos repositórios, segue direto para a instalação;
     // ao confirmar, o GitHub volta para cá com outro código e o login termina sozinho
     const inst = await gh("/user/installations").catch(() => ({total_count: 1}));
+    if (inst.total_count === 0 && DONO_PAGINA) {
+      const eu = await gh("/user").catch(() => null);
+      if (eu && eu.login.toLowerCase() !== DONO_PAGINA) {   // o app é privado: outra conta não consegue instalar
+        ["token", "renovar", "expira", "modo"].forEach(k => guardado(k, null));
+        telaChave(`Você entrou como ${eu.login}. ` + SO_DONO);
+        return true;
+      }
+    }
     if (inst.total_count === 0 && !q.get("installation_id")) {
       tela.innerHTML = `<div class="bCard bVazio"><p class="bTexto">Falta dar acesso aos projetos. Abrindo a instalação no GitHub: escolha <b>All repositories</b> e toque em <b>Install</b>.</p></div>`;
       location.href = `https://github.com/apps/${LOGIN.app}/installations/new`;
@@ -304,8 +320,8 @@ const ETAPAS_GUIA = [
     `<a href="https://github.com/apps/claude/installations/new" target="_blank" rel="noopener">Instalar o app Claude no GitHub</a> e escolher <b>All repositories</b>.`],
   ["App do Claude no celular, com o Claude Code", "É nele que os chats acontecem; o Maestro de bolso abre o chat certo com a mensagem pronta.",
     `Instale o app do Claude, entre na sua conta e abra a área <b>Code</b> uma vez para ligar ao GitHub.`],
-  ["Entrar com GitHub", "Dá ao Maestro de bolso acesso só de leitura aos projetos, sem poder mudar nada. Vale para qualquer aparelho em que você entrar.",
-    `Toque em <b>Entrar com GitHub</b> aqui embaixo e aprove. Na primeira vez o app segue direto para a instalação no GitHub: escolha <b>All repositories</b> (assim os projetos novos entram sozinhos) e toque em <b>Install</b>.`],
+  ["Acesso só de leitura aos seus projetos", "O Maestro de bolso só lê os projetos, sem poder mudar nada. A chave fica só neste aparelho.",
+    `Na sua conta: crie a chave do GitHub só de leitura (os 3 passos logo abaixo) e cole aqui. <b>Entrar com GitHub</b> é só para a conta dona deste app${DONO_PAGINA ? ` (<b>${DONO_PAGINA}</b>)` : ""}: na primeira vez ele segue para a instalação no GitHub (escolha <b>All repositories</b> e toque em <b>Install</b>).`],
 ];
 
 function guiaHtml() {
@@ -320,13 +336,13 @@ function telaChave(erro = "") {
   <div class="bCard">
     <h2>Configurar o Maestro de bolso</h2>
     ${guiaHtml()}
-    ${loginPronto() ? `<button class="btn bBtn" id="entrarGH">${ico("abrir")} Entrar com GitHub</button>` : ""}
-    <details ${loginPronto() ? "" : "open"} style="margin-top:12px"><summary class="bSub">Outra forma: colar uma chave do GitHub criada à mão</summary>
+    <details open style="margin-top:12px"><summary class="bSub">Na sua conta do GitHub: colar uma chave só de leitura</summary>
       <ol class="bLista bTexto"><li>Toque em <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">criar a chave no GitHub</a>.</li>
       <li><b>Repository access</b>: <b>All repositories</b>. <b>Permissions</b> → <b>Contents</b> → <b>Read-only</b>.</li>
       <li><b>Generate token</b>, copie e cole aqui.</li></ol>
       <input class="bCampo" id="campoChave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
-      <button class="btn bBtn sec" id="salvarChave">Conectar com a chave</button></details>
+      <button class="btn bBtn" id="salvarChave">Conectar com a chave</button></details>
+    ${loginPronto() ? `<button class="btn bBtn sec" id="entrarGH" style="margin-top:12px">${ico("abrir")} Entrar com GitHub${DONO_PAGINA ? " (só a conta " + esc(DONO_PAGINA) + ")" : ""}</button>` : ""}
     ${erro ? `<p class="bTexto" style="color:var(--cobre)">${esc(erro)}</p>` : ""}
   </div>`;
   if ($("#entrarGH")) $("#entrarGH").onclick = entrarComGitHub;
@@ -351,7 +367,7 @@ async function verificar() {
       `Sem ele não dá para ler os projetos. <a href="https://github.com/apps/${LOGIN.app}/installations/new">Instalar agora</a> e escolher <b>All repositories</b>.`);
     const lista = projetos.filter(p => p.repo.name !== ENTRADA);
     ok(lista.length > 0, `${lista.length} projeto(s) do Maestro encontrados.`, app ? "Aparecem depois de instalar o app em <b>All repositories</b>." : "Confira na chave o <b>All repositories</b> e a permissão <b>Contents</b>.");
-    ok(projetos.some(p => p.repo.name === ENTRADA), "Entrada de projetos novos (projetos-novos) pronta.", "Sem ela o botão Projeto novo não cria o repositório sozinho. Prepare pelo Maestro do PC.");
+    ok(projetos.some(p => p.repo.name === ENTRADA), "Entrada de projetos novos (projetos-novos) pronta.", "Sem ela o botão Projeto novo não cria o repositório sozinho. No PC: Configuração do Maestro → Instalar o kit do Maestro.");
     const vivos = lista.filter(p => p.estado).length;
     ok(vivos > 0, `${vivos} projeto(s) já mostram o andamento das sessões.`, "Normal no começo: o andamento aparece depois da primeira sessão aberta em cada projeto.");
     if (lista[0]) {
@@ -624,7 +640,7 @@ function modalTemas() {
   const atual = temaAtual();
   abrirModal(`<h2>Tema</h2><div class="bTemas">${Object.entries(TEMAS).map(([k, t]) =>
     `<button class="bTema ${k === atual ? "on" : ""}" data-tema="${k}" style="background:${t.amostra}">${esc(t.nome)}</button>`).join("")}</div>
-    ${usuario && /Android/i.test(navigator.userAgent) && !document.referrer.startsWith("android-app://") ? `<a class="btn bBtn sec" href="https://github.com/${esc(usuario)}/maestro-bolso/releases/latest/download/Maestro-de-bolso.apk">Baixar o app para Android</a>` : ""}
+    ${usuario && /Android/i.test(navigator.userAgent) && !document.referrer.startsWith("android-app://") ? `<a class="btn bBtn sec" href="https://github.com/${esc(DONO_PAGINA || usuario)}/maestro-bolso/releases/latest/download/Maestro-de-bolso.apk">Baixar o app para Android</a>` : ""}
     ${guardado("token") && "Notification" in window ? (guardado("avisos") === "sim" && Notification.permission === "granted"
       ? `<button class="btn bBtn sec" data-acao="desligarAvisos">Desligar avisos de respostas</button>`
       : `<button class="btn bBtn sec" data-acao="avisos">Avisar quando um chat responder</button>`) : ""}
@@ -653,7 +669,7 @@ function desenharMenu() {
     <button class="bItem" data-acao="menuTema"><span class="bAmostra" style="background:${TEMAS[temaAtual()].amostra}"></span><span>Tema: ${esc(TEMAS[temaAtual()].nome)}</span></button>
     ${logado && "Notification" in window ? `<button class="bItem" data-acao="${avisos ? "desligarAvisos" : "avisos"}"><i class="bPonto ${avisos ? "esp" : ""}"></i><span>${avisos ? "Avisos de respostas ligados" : "Avisar quando um chat responder"}</span></button>` : ""}
     ${logado ? `<button class="bItem" data-acao="guia">${ico("abrir")}<span>Guia e verificação</span></button>` : ""}
-    ${android ? `<a class="bItem" href="https://github.com/${esc(usuario)}/maestro-bolso/releases/latest/download/Maestro-de-bolso.apk">${ico("abrir")}<span>Baixar o app para Android</span></a>` : ""}
+    ${android ? `<a class="bItem" href="https://github.com/${esc(DONO_PAGINA || usuario)}/maestro-bolso/releases/latest/download/Maestro-de-bolso.apk">${ico("abrir")}<span>Baixar o app para Android</span></a>` : ""}
     ${logado ? `<button class="bItem bSair" data-acao="sair"><span>Desligar do GitHub neste aparelho</span></button>` : ""}`);
 }
 let abaMenu = "projetos", todosChats = null;
