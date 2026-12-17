@@ -86,6 +86,30 @@ const estadoDe = async repo => {
   const t = await gh(`/repos/${repo}/contents/.maestro/estado.json?ref=maestro-estado`, {cru: true, nulo404: true});
   try { return t ? JSON.parse(t) : null; } catch { return null; }
 };
+// chats de um projeto: cada sessão grava o próprio estado na branch maestro-chat/<sessão> (hook memoria.py)
+const CHATS = {}, CHATS_DIAS = 21;
+async function chatsDe(full, forcar = false) {
+  const c = CHATS[full];
+  if (c && !forcar && Date.now() - c.em < 60e3) return c.lista;
+  const refs = (await gh(`/repos/${full}/git/matching-refs/heads/maestro-chat/`, {nulo404: true}).catch(() => null)) || [];
+  const estados = await Promise.all(refs.slice(-15).map(r =>
+    gh(`/repos/${full}/contents/.maestro/estado.json?ref=${r.object.sha}`, {cru: true, nulo404: true})
+      .then(t => { try { return t ? JSON.parse(t) : null; } catch { return null; } }, () => null)));
+  const lista = estados.filter(e => e?.chat && Date.now() - new Date(e.atualizado) < CHATS_DIAS * 864e5)
+    .map(e => ({...e, repo: full})).sort((a, b) => new Date(b.atualizado) - new Date(a.atualizado));
+  CHATS[full] = {em: Date.now(), lista};
+  return lista;
+}
+const principalDe = lista => (lista || []).find(e => e.chat.tipo === "principal");
+function itemChat(e, comProjeto) {
+  const st = situacao(e).cls, p = projetos.find(x => x.repo.full_name === e.repo);
+  const papel = e.chat.tipo === "principal" ? "Principal" : `Especializado: ${e.chat.frente}`;
+  const sub = [papel, comProjeto && p ? nomeBonito(p.repo) : "", e.onde === "nuvem" ? "nuvem" : "PC", quando(e.atualizado)].filter(Boolean).join(" · ");
+  const corpo = `<i class="bPonto ${st}"></i><span>${esc(e.chat.titulo || "Chat sem título")}<small class="bSub">${esc(sub)}${e.chat.link ? "" : " · só no PC"}</small></span>`;
+  return e.chat.link ? `<a class="bItem bChat" href="${esc(e.chat.link)}" target="_blank" rel="noopener">${corpo}</a>`
+    : `<button class="bItem bChat" data-abrir="${esc(e.repo)}">${corpo}</button>`;
+}
+
 const arquivo = (repo, nome) => gh(`/repos/${repo}/contents/${encodeURIComponent(nome)}`, {cru: true, nulo404: true});
 
 // link que abre o app do Claude Code já no repositório, com a mensagem preenchida (é só tocar em enviar)
@@ -261,15 +285,15 @@ function carregarLista(mostrar = false) {
 async function abrirProjeto(full) {
   const p = projetos.find(x => x.repo.full_name === full);
   if (!p) return;
-  aberto = full; detalhe = {p, memoria: null, escopo: null, commits: null};
+  aberto = full; detalhe = {p, memoria: null, escopo: null, commits: null, chats: CHATS[full]?.lista || null};
   history.pushState({projeto: full}, "", "#" + full.split("/")[1]);
   desenharProjeto(); scrollTo(0, 0);
-  const [memoria, escopo, commits, estado] = await Promise.all([
+  const [memoria, escopo, commits, estado, chats] = await Promise.all([
     arquivo(full, "MEMORIA.md").catch(() => null), arquivo(full, "ESCOPO.md").catch(() => null),
-    gh(`/repos/${full}/commits?per_page=8`).catch(() => []), estadoDe(full).catch(() => p.estado)]);
+    gh(`/repos/${full}/commits?per_page=8`).catch(() => []), estadoDe(full).catch(() => p.estado), chatsDe(full, true).catch(() => [])]);
   if (aberto !== full) return;
   p.estado = estado;
-  Object.assign(detalhe, {memoria, escopo, commits});
+  Object.assign(detalhe, {memoria, escopo, commits, chats});
   desenharProjeto();
 }
 
@@ -352,11 +376,12 @@ function desenharProjeto() {
     <div class="bLinha" style="justify-content:space-between"><h2>${esc(nomeBonito(p.repo))}</h2>${chip(e)}</div>
     ${e?.pedido ? `<p class="bTexto" style="margin:8px 0 0">Último pedido: ${esc(e.pedido)}</p>` : ""}
     <p class="bSub" style="margin:6px 0 0">${e ? `Atualizado ${quando(e.atualizado)}, ${ondeTxt(e)}` : "Este projeto ainda não registrou nenhuma sessão."}</p>
-    <a class="btn bBtn" href="${linkClaude(full, MSG_PRINCIPAL)}" target="_blank" rel="noopener">${ico("abrir")} Abrir chat principal</a>
+    ${botaoPrincipal(full, detalhe.chats)}
     <button class="btn bBtn sec" data-acao="pedir">${ico("falar")} Pedir algo a este projeto</button>
     ${escopo && !etapas.some(x => x.status === "feita") ? `<a class="btn bBtn sec" href="${linkClaude(full, "Execute o plano")}" target="_blank" rel="noopener">${ico("play")} Executar o plano</a>` : ""}
   </div>
   ${termometro(e)}
+  ${detalhe.chats?.length ? `<div class="bCard"><h3>Chats do projeto</h3>${detalhe.chats.map(c => itemChat(c, false)).join("")}</div>` : ""}
   ${e?.principal ? `<div class="bCard"><h3>Orquestra</h3>${rodaDe(e)}</div>` : ""}
   ${etapas.length ? `<div class="bCard"><h3>Plano</h3>${progresso(etapas)}<ul class="bEtapas">${etapas.map(x =>
     `<li class="${esc(x.status)}"><b>${marcas[x.status] ?? ""}</b><span class="bTexto">${esc(x.nome)}</span></li>`).join("")}</ul></div>` : ""}
@@ -375,12 +400,40 @@ function abrirModal(html) {
 }
 const fecharModal = () => { modal.innerHTML = ""; };
 
+function botaoPrincipal(full, chats) {
+  if (chats === null) return `<button class="btn bBtn" disabled>${ico("abrir")} Procurando o chat principal…</button>`;
+  const pr = principalDe(chats);
+  if (pr?.chat.link) return `<a class="btn bBtn" href="${esc(pr.chat.link)}" target="_blank" rel="noopener">${ico("abrir")} Voltar ao chat principal</a>`;
+  if (pr) return `<button class="btn bBtn" data-acao="principalPC">${ico("abrir")} Chat principal (no PC)</button>`;
+  return `<a class="btn bBtn" href="${linkClaude(full, MSG_PRINCIPAL)}" target="_blank" rel="noopener">${ico("abrir")} Abrir chat principal</a>`;
+}
+function modalPrincipalPC() {
+  const full = detalhe.p.repo.full_name, pr = principalDe(detalhe.chats);
+  abrirModal(`<h2>O chat principal está no PC</h2>
+    <p class="bTexto">O chat principal deste projeto (“${esc(pr.chat.titulo)}”, ${quando(pr.atualizado)}) foi aberto no PC sem o Remote Control, então o celular não tem como entrar nele.</p>
+    <p class="bTexto">Para continuar nele pelo celular, ligue o <b>Remote Control</b> nesse chat no PC: daí em diante ele aparece aqui com o botão de voltar.</p>
+    <a class="btn bBtn sec" href="${linkClaude(full, MSG_PRINCIPAL)}" target="_blank" rel="noopener">${ico("abrir")} Começar outro chat principal aqui</a>
+    <p class="bSub">Use só se não der para esperar: o do PC continua existindo, e os dois passam a coordenar o projeto.</p>
+    <button class="btn bBtn sec" data-acao="fechar">Fechar</button>`);
+}
+
 function modalPedir() {
   const full = detalhe.p.repo.full_name;
-  abrirModal(`<h2>Pedir algo</h2><p class="bSub">Abre o app do Claude neste projeto com o pedido escrito. É só tocar em enviar.</p>
+  const link = principalDe(detalhe.chats)?.chat.link;
+  abrirModal(`<h2>Pedir algo</h2><p class="bSub">${link
+      ? "Vai para o chat principal que já está aberto (ele repassa a tarefa ao chat certo). O pedido é copiado: lá, é só colar e enviar."
+      : "Abre o chat principal do projeto no app do Claude com o pedido escrito. É só tocar em enviar."}</p>
     <textarea class="bCampo" id="campoPedido" placeholder="O que você quer que seja feito?"></textarea>
-    <button class="btn bBtn" id="irPedido">${ico("abrir")} Abrir no app do Claude</button><button class="btn bBtn sec" data-acao="fechar">Cancelar</button>`);
-  $("#irPedido").onclick = () => { const t = $("#campoPedido").value.trim(); if (!t) return; window.open(linkClaude(full, t), "_blank", "noopener"); fecharModal(); };
+    <a class="btn bBtn" id="irPedido" href="#" target="_blank" rel="noopener">${ico("abrir")} ${link ? "Copiar e ir ao chat principal" : "Abrir no app do Claude"}</a><button class="btn bBtn sec" data-acao="fechar">Cancelar</button>`);
+  const ir = $("#irPedido");
+  $("#campoPedido").oninput = () => { ir.href = link || linkClaude(full, $("#campoPedido").value.trim()); };
+  $("#campoPedido").oninput();
+  ir.onclick = ev => {
+    const t = $("#campoPedido").value.trim();
+    if (!t) { ev.preventDefault(); return $("#campoPedido").focus(); }
+    if (link) navigator.clipboard?.writeText(t).catch(() => {});
+    setTimeout(fecharModal, 100);
+  };
 }
 
 function modalNovo() {
@@ -418,7 +471,9 @@ function desenharMenu() {
     <div class="bMenuTopo"><span class="bMarca">${$("#marca").innerHTML}</span><span class="placa">Maestro</span>
       <button class="bIb bMenuFecha" data-acao="fecharMenu" aria-label="Fechar o menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
     ${usuario ? `<p class="bSub bConta">Conectado como <b>${esc(usuario)}</b></p>` : ""}
-    ${logado ? `<h3>Projetos</h3>
+    ${logado ? `<div class="bAbas" role="tablist"><button role="tab" aria-selected="${abaMenu === "projetos"}" class="${abaMenu === "projetos" ? "on" : ""}" data-acao="abaProjetos">Projetos</button><button role="tab" aria-selected="${abaMenu === "chats"}" class="${abaMenu === "chats" ? "on" : ""}" data-acao="abaChats">Chats</button></div>` : ""}
+    ${logado && abaMenu === "chats" ? menuChats() : ""}
+    ${logado && abaMenu === "projetos" ? `<h3>Projetos</h3>
       <button class="bItem ${!aberto ? "on" : ""}" data-acao="menuLista">${ico("voltar")}<span>Todos os projetos</span></button>
       ${lista.map(p => { const st = situacao(p.estado).cls;
         return `<button class="bItem ${aberto === p.repo.full_name ? "on" : ""}" data-abrir="${esc(p.repo.full_name)}"><i class="bPonto ${st}"></i><span>${esc(nomeBonito(p.repo))}</span>${p.estado?.contexto?.pct >= 75 ? `<b class="bQuente">${p.estado.contexto.pct}%</b>` : ""}</button>`; }).join("")}
@@ -429,6 +484,21 @@ function desenharMenu() {
     ${logado ? `<button class="bItem" data-acao="guia">${ico("abrir")}<span>Guia e verificação</span></button>` : ""}
     ${android ? `<a class="bItem" href="https://github.com/${esc(usuario)}/maestro-bolso/releases/latest/download/Maestro-de-bolso.apk">${ico("abrir")}<span>Baixar o app para Android</span></a>` : ""}
     ${logado ? `<button class="bItem bSair" data-acao="sair"><span>Desligar do GitHub neste aparelho</span></button>` : ""}`;
+}
+let abaMenu = "projetos", todosChats = null;
+function menuChats() {
+  if (!todosChats) {
+    Promise.all(projetos.map(p => chatsDe(p.repo.full_name).catch(() => []))).then(ls => {
+      todosChats = ls.flat().sort((a, b) => new Date(b.atualizado) - new Date(a.atualizado));
+      if (!$("#bGaveta").hidden && abaMenu === "chats") desenharMenu();
+      setTimeout(() => { todosChats = null; }, 60e3);
+    });
+    return `<p class="bSub" style="margin:12px 4px">Procurando os chats…</p>`;
+  }
+  if (!todosChats.length) return `<p class="bSub" style="margin:12px 4px">Nenhum chat registrado nos últimos ${CHATS_DIAS} dias. Os chats aparecem aqui depois da primeira mensagem em cada um.</p>`;
+  const vivos = todosChats.filter(e => situacao(e).cls === "trab"), resto = todosChats.filter(e => situacao(e).cls !== "trab");
+  return (vivos.length ? `<h3>Trabalhando agora</h3>${vivos.map(e => itemChat(e, true)).join("")}` : "")
+    + `<h3>Recentes</h3>${resto.map(e => itemChat(e, true)).join("")}`;
 }
 function abrirMenu() {
   desenharMenu();
@@ -476,7 +546,7 @@ document.addEventListener("click", ev => {
   const alvo = ev.target.closest("[data-abrir],[data-acao],[data-tema].bTema");
   if (!alvo) return;
   if (alvo.matches(".bModal") && ev.target !== alvo) return;
-  if (alvo.closest(".bMenu") && alvo.dataset.acao !== "fecharMenu") fecharMenu();
+  if (alvo.closest(".bMenu") && !["fecharMenu", "abaProjetos", "abaChats"].includes(alvo.dataset.acao)) fecharMenu();
   if (alvo.dataset.abrir) return abrirProjeto(alvo.dataset.abrir).then(agendar);
   if (alvo.classList.contains("bTema")) return aplicarTema(alvo.dataset.tema), modalTemas();
   ({
@@ -486,6 +556,9 @@ document.addEventListener("click", ev => {
     menuLista: () => { if (aberto) history.back(); else { desenharLista(); carregarLista(); } },
     menuNovo: () => { if (aberto) history.back(); setTimeout(modalNovo, aberto ? 80 : 0); },
     menuTema: modalTemas,
+    abaProjetos: () => { abaMenu = "projetos"; desenharMenu(); },
+    abaChats: () => { abaMenu = "chats"; desenharMenu(); },
+    principalPC: modalPrincipalPC,
     compactar: modalCompactar,
     copiarCompact: () => navigator.clipboard?.writeText("/compact").then(() => { alvo.textContent = "Copiado!"; }),
     avisos: ligarAvisos,
