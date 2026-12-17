@@ -23,9 +23,9 @@ const ico = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[n]}</svg>
 
 // ------------------------------------------------------------------ GitHub
 // "Entrar com GitHub": GitHub App só de leitura; o intermediário (Cloudflare Worker) troca o código pela chave
-const LOGIN = {cliente: "__CLIENT_ID__", app: "__APP_SLUG__", url: "__LOGIN_URL__"};
+const LOGIN = {cliente: "Iv23li8Jzgpn97eJxt4V", app: "maestro-de-bolso-gasouma", url: "https://maestro-bolso-login.gasoumagamer.workers.dev"};
 const loginPronto = () => !LOGIN.cliente.startsWith("__");
-const voltaLogin = () => location.origin + location.pathname;
+const voltaLogin = () => location.origin + location.pathname.replace(/index\.html$/, "");
 
 function entrarComGitHub() {
   const st = crypto.randomUUID(); sessionStorage.setItem("bolso.estadoLogin", st);
