@@ -1,0 +1,59 @@
+/* Maestro de bolso: layout do celular por cima do CSS de temas do painel do PC (copiado pelo montar.py) */
+html,body{height:auto;min-height:100%;overflow:visible}
+html{overflow-y:auto}
+body{padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 92px);max-width:720px;margin:0 auto}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--fundoApp)}
+.bTopo{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:8px 4px 10px;
+  background:linear-gradient(var(--fundoApp) 70%,transparent)}
+.bTopo .placa{font-size:17px;padding:6px 14px}
+.bTopo .bMarca{width:30px;height:30px;flex:none;color:var(--latao2)}
+.bTopo .bMarca svg{width:100%;height:100%;animation:gira 30s linear infinite}
+.bTopo .esp{flex:1}
+.bIb{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;cursor:pointer;
+  border:1px solid var(--latao3);background:var(--metal);color:var(--latao4);box-shadow:0 2px 6px #0007}
+.bIb svg{width:20px;height:20px}
+.bIb.girando svg{animation:gira 1s linear infinite}
+.bCard{display:block;margin:10px 0;padding:14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--latao3) 60%,transparent);
+  background:color-mix(in srgb,var(--latao4) 30%,var(--fundoApp));box-shadow:0 3px 12px #0006,inset 0 0 0 1px #ffffff08;color:var(--texto)}
+button.bCard{width:100%;text-align:left;font:inherit;cursor:pointer}
+.bCard h2{margin:0 0 4px;font-size:17px;color:var(--latao1);letter-spacing:.04em}
+.bCard h3{margin:0 0 8px;font-size:13px;color:var(--latao2);letter-spacing:.08em}
+.bLinha{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bSub{font-size:12.5px;opacity:.78;text-transform:none;letter-spacing:0;font-family:var(--leitura,system-ui)}
+.bTexto{text-transform:none;letter-spacing:0;font-family:var(--leitura,system-ui);font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.bChip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;padding:3px 10px;border-radius:99px;
+  border:1px solid var(--latao3);color:var(--latao1);background:#0003;white-space:nowrap}
+.bChip i{width:8px;height:8px;border-radius:50%;background:#888;font-style:normal}
+.bChip.trab i{background:var(--latao2);box-shadow:0 0 8px var(--latao2);animation:pisca 1.2s ease-in-out infinite}
+.bChip.esp i{background:#7fe3a5}
+@keyframes pisca{50%{opacity:.35}}
+.bBtn{display:flex;width:100%;min-height:46px;margin:8px 0 0;padding:10px 14px;font-size:14px;text-decoration:none;border-radius:10px}
+.bBtn svg{width:18px;height:18px}
+button.bCard,.bVoltar,.bTema{text-transform:inherit;letter-spacing:inherit}
+.bFab{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);z-index:30;min-height:54px;width:auto;padding:0 20px;border-radius:99px}
+textarea.bCampo,input.bCampo{width:100%;margin-top:8px;padding:10px 12px;border-radius:10px;border:1px solid var(--latao3);
+  background:#0005;color:var(--texto);font:15px/1.4 var(--leitura,system-ui);text-transform:none;letter-spacing:0}
+textarea.bCampo{min-height:92px;resize:vertical}
+.bEtapas{list-style:none;margin:0;padding:0}
+.bEtapas li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed #ffffff14}
+.bEtapas li b{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;border:1px solid var(--latao3)}
+.bEtapas li.feita b{background:var(--latao2);color:var(--latao4)}
+.bEtapas li.andando b{border-color:var(--latao2);box-shadow:0 0 8px var(--latao2);animation:pisca 1.2s infinite}
+.bBarra{height:6px;border-radius:9px;background:#0005;overflow:hidden;margin:6px 0 10px}
+.bBarra i{display:block;height:100%;background:var(--latao2);transition:width .6s}
+.bLista{margin:0;padding-left:18px}
+.bLista li{margin:4px 0}
+.bRoda{display:grid;place-items:center;margin:4px auto 0;max-width:340px}
+.bRoda .astro{width:100%;height:auto}
+.bVoltar{display:inline-flex;align-items:center;gap:6px;background:none;border:0;color:var(--latao2);font:inherit;padding:6px 0;cursor:pointer}
+.bAviso{border-color:var(--cobre)}
+.bTemas{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.bTema{padding:10px;border-radius:10px;border:2px solid transparent;cursor:pointer;color:#fff;text-shadow:0 1px 2px #000;font:inherit;font-size:13px;min-height:64px;text-align:left}
+.bTema.on{border-color:var(--latao1);box-shadow:0 0 12px var(--latao2)}
+.bVazio{text-align:center;padding:26px 10px}
+.bModal{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:flex-end;justify-content:center}
+.bModal>.bCard{width:min(720px,100%);margin:0;border-radius:16px 16px 0 0;max-height:88vh;overflow:auto;
+  padding-bottom:calc(env(safe-area-inset-bottom) + 16px)}
+a{color:var(--latao2)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.btn.bBtn.sec{background:color-mix(in srgb,var(--latao4) 35%,transparent);color:var(--latao1);border-color:var(--latao3);text-shadow:none;box-shadow:none}

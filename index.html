@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Maestro de bolso</title>
+<meta name="description" content="Acompanhe e abra seus projetos do Maestro pelo celular.">
+<meta name="theme-color" content="#13281f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Maestro">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="stylesheet" href="temas.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body data-tema="steampunk">
+<header class="bTopo">
+  <span class="bMarca" id="marca"></span>
+  <span class="placa">Maestro</span>
+  <span class="esp"></span>
+  <button class="bIb" id="btAtualizar" aria-label="Atualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button class="bIb" id="btTema" aria-label="Tema e conta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor"/></svg></button>
+</header>
+<main id="bTela"></main>
+<button class="btn bBtn bFab" id="fab" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg> Projeto novo</button>
+<div id="bJanela"></div>
+<script src="maestro-temas.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "Maestro de bolso",
+  "short_name": "Maestro",
+  "description": "Acompanhe e abra seus projetos do Maestro pelo celular.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e0c16",
+  "theme_color": "#13281f",
+  "icons": [
+    {"src": "icone-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icone-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

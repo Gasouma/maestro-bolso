@@ -1,0 +1,284 @@
+"use strict";
+// Maestro de bolso: lê os projetos (repositórios com o tópico "maestro") e o estado que as sessões gravam na branch
+// maestro-estado; os botões abrem o app do Claude já no repositório certo, com a mensagem pronta.
+const API = "https://api.github.com";
+const $ = s => document.querySelector(s);
+const tela = $("#bTela"), modal = $("#bJanela");
+const guardado = (k, v) => v === undefined ? localStorage.getItem("bolso." + k) : (v === null ? localStorage.removeItem("bolso." + k) : localStorage.setItem("bolso." + k, v));
+const ENTRADA = "projetos-novos";
+const SEM_SINAL_MIN = 20;   // "trabalhando" sem atualização há mais que isso vira "sem sinal"
+
+let usuario = "", projetos = [], aberto = null, detalhe = null, carregando = false, relogio = null;
+
+const ICONES = {
+  voltar: '<path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+  atualizar: '<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  tema: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor"/>',
+  abrir: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  mais: '<path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+  falar: '<path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
+  play: '<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>',
+};
+const ico = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[n]}</svg>`;
+
+// ------------------------------------------------------------------ GitHub
+async function gh(caminho, {cru = false, nulo404 = false} = {}) {
+  const r = await fetch(API + caminho, {cache: "no-store", headers: {
+    Authorization: "Bearer " + guardado("token"), "X-GitHub-Api-Version": "2022-11-28",
+    Accept: cru ? "application/vnd.github.raw+json" : "application/vnd.github+json"}});
+  if (r.status === 404 && nulo404) return null;
+  if (r.status === 401) { const e = new Error("A chave do GitHub não vale mais. Cadastre uma nova."); e.chave = true; throw e; }
+  if (r.status === 403 && r.headers.get("x-ratelimit-remaining") === "0") throw new Error("O GitHub pediu uma pausa (limite de consultas). Tente de novo em alguns minutos.");
+  if (!r.ok) throw new Error(`O GitHub respondeu ${r.status} em ${caminho.split("?")[0]}.`);
+  return cru ? r.text() : r.json();
+}
+const estadoDe = async repo => {
+  const t = await gh(`/repos/${repo}/contents/.maestro/estado.json?ref=maestro-estado`, {cru: true, nulo404: true});
+  try { return t ? JSON.parse(t) : null; } catch { return null; }
+};
+const arquivo = (repo, nome) => gh(`/repos/${repo}/contents/${encodeURIComponent(nome)}`, {cru: true, nulo404: true});
+
+// link que abre o app do Claude Code já no repositório, com a mensagem preenchida (é só tocar em enviar)
+const linkClaude = (repo, msg) => `https://claude.ai/code/new?repo=${repo}&q=${encodeURIComponent(msg)}`;
+const MSG_PRINCIPAL = "Retome este projeto como chat principal (orquestrador): leia o MEMORIA.md e o ESCOPO.md, diga em que pé estamos e qual é o próximo passo.";
+
+// ------------------------------------------------------------------ utilidades
+const nomeBonito = r => (r.description || "").replace(/\s*\(.*\)\s*$/, "").trim() || r.name.replace(/-/g, " ").replace(/^./, c => c.toUpperCase());
+const ondeTxt = e => e.onde === "nuvem" ? "na nuvem" : "no PC";
+function quando(iso) {
+  if (!iso) return "";
+  const s = (Date.now() - new Date(iso)) / 1000;
+  if (s < 50) return "agora";
+  if (s < 3600) return `há ${Math.round(s / 60)} min`;
+  if (s < 86400) return `há ${Math.round(s / 3600)} h`;
+  const d = Math.round(s / 86400);
+  return d === 1 ? "ontem" : `há ${d} dias`;
+}
+function situacao(e) {
+  if (!e) return {cls: "", txt: "Sem sessão registrada"};
+  const parado = (Date.now() - new Date(e.atualizado)) / 60000 > SEM_SINAL_MIN;
+  if (e.status === "trabalhando" && !parado) {
+    const n = e.ativos || 0;
+    return {cls: "trab", txt: n ? `Trabalhando · ${n} agente${n > 1 ? "s" : ""}` : "Trabalhando"};
+  }
+  if (e.status === "trabalhando") return {cls: "", txt: "Sem sinal"};
+  return {cls: "esp", txt: "Aguardando você"};
+}
+const chip = e => { const s = situacao(e); return `<span class="bChip ${s.cls}"><i></i>${esc(s.txt)}</span>`; };
+function progresso(etapas) {
+  if (!etapas?.length) return "";
+  const f = etapas.filter(x => x.status === "feita").length;
+  return `<div class="bBarra" title="${f} de ${etapas.length} etapas"><i style="width:${Math.round(100 * f / etapas.length)}%"></i></div>`;
+}
+function aviso(txt, chave) {
+  return `<div class="bCard bAviso"><p class="bTexto" style="margin:0">${esc(txt)}</p>${chave ? '<button class="btn bBtn" data-acao="chave">Cadastrar a chave de novo</button>' : ""}</div>`;
+}
+
+// ------------------------------------------------------------------ telas
+function telaChave(erro = "") {
+  pararRelogio();
+  tela.innerHTML = `
+  <div class="bCard">
+    <h2>Ligar ao GitHub</h2>
+    <p class="bTexto">O Maestro de bolso lê seus projetos direto do GitHub, com uma chave <b>só de leitura</b> que fica guardada apenas neste aparelho.</p>
+    <ol class="bLista bTexto">
+      <li>Toque em <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">criar a chave no GitHub</a>.</li>
+      <li>Em <b>Token name</b>, escreva <i>Maestro de bolso</i>; em <b>Expiration</b>, escolha a validade.</li>
+      <li>Em <b>Repository access</b>, marque <b>All repositories</b>.</li>
+      <li>Em <b>Permissions → Repositories</b>, adicione <b>Contents</b> como <b>Read-only</b> (o <b>Metadata</b> entra sozinho).</li>
+      <li>Toque em <b>Generate token</b>, copie a chave e cole aqui embaixo.</li>
+    </ol>
+    <input class="bCampo" id="campoChave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
+    <button class="btn bBtn" id="salvarChave">Entrar</button>
+    ${erro ? `<p class="bTexto" style="color:var(--cobre)">${esc(erro)}</p>` : ""}
+  </div>`;
+  $("#salvarChave").onclick = async () => {
+    const v = $("#campoChave").value.trim();
+    if (!v) return;
+    guardado("token", v);
+    try { const u = await gh("/user"); usuario = u.login; guardado("usuario", usuario); carregarLista(true); }
+    catch (e) { guardado("token", null); telaChave(e.chave ? "Essa chave não foi aceita. Confira se copiou inteira." : e.message); }
+  };
+}
+
+function desenharLista(erro) {
+  aberto = null;
+  const lista = projetos.filter(p => p.repo.name !== ENTRADA);
+  const novos = projetos.find(p => p.repo.name === ENTRADA);
+  const ordem = [...lista].sort((a, b) => (situacao(b.estado).cls === "trab") - (situacao(a.estado).cls === "trab")
+    || new Date(b.estado?.atualizado || b.repo.pushed_at) - new Date(a.estado?.atualizado || a.repo.pushed_at));
+  tela.innerHTML = (erro ? aviso(erro.message, erro.chave) : "") +
+    (ordem.length ? ordem.map(p => `
+    <button class="bCard" data-abrir="${esc(p.repo.full_name)}">
+      <div class="bLinha" style="justify-content:space-between"><h2>${esc(nomeBonito(p.repo))}</h2>${chip(p.estado)}</div>
+      ${progresso(p.estado?.etapas)}
+      <p class="bSub" style="margin:2px 0 0">${p.estado?.pedido ? "Último pedido: " + esc(p.estado.pedido.slice(0, 110)) : "Ainda sem pedidos registrados."}</p>
+      <p class="bSub" style="margin:4px 0 0">${p.estado ? `Atualizado ${quando(p.estado.atualizado)}, ${ondeTxt(p.estado)}` : `Última mudança ${quando(p.repo.pushed_at)}`}</p>
+    </button>`).join("") : (carregando ? `<div class="bCard bVazio"><p class="bTexto">Lendo seus projetos…</p></div>` :
+      `<div class="bCard bVazio"><p class="bTexto">Nenhum projeto com o Maestro ainda. Comece um pelo botão Projeto novo.</p></div>`));
+  $("#fab").hidden = !usuario;
+}
+
+async function carregarLista(mostrar = false) {
+  if (carregando) return;
+  carregando = true; $("#btAtualizar").classList.add("girando");
+  if (mostrar) desenharLista();
+  try {
+    if (!usuario) { usuario = (await gh("/user")).login; guardado("usuario", usuario); }
+    const repos = (await gh("/user/repos?per_page=100&sort=pushed&affiliation=owner")).filter(r => (r.topics || []).includes("maestro"));
+    const estados = await Promise.all(repos.map(r => estadoDe(r.full_name).catch(() => null)));
+    projetos = repos.map((r, i) => ({repo: r, estado: estados[i]}));
+    guardado("cache", JSON.stringify({usuario, projetos: projetos.map(p => ({repo: {name: p.repo.name, full_name: p.repo.full_name, description: p.repo.description, pushed_at: p.repo.pushed_at, html_url: p.repo.html_url}, estado: p.estado}))}));
+    if (!aberto) desenharLista();
+  } catch (e) {
+    if (e.chave) { guardado("token", null); return telaChave(e.message); }
+    if (!aberto) desenharLista(e);
+  } finally { carregando = false; $("#btAtualizar").classList.remove("girando"); }
+}
+
+async function abrirProjeto(full) {
+  const p = projetos.find(x => x.repo.full_name === full);
+  if (!p) return;
+  aberto = full; detalhe = {p, memoria: null, escopo: null, commits: null};
+  history.pushState({projeto: full}, "", "#" + full.split("/")[1]);
+  desenharProjeto(); scrollTo(0, 0);
+  const [memoria, escopo, commits, estado] = await Promise.all([
+    arquivo(full, "MEMORIA.md").catch(() => null), arquivo(full, "ESCOPO.md").catch(() => null),
+    gh(`/repos/${full}/commits?per_page=8`).catch(() => []), estadoDe(full).catch(() => p.estado)]);
+  if (aberto !== full) return;
+  p.estado = estado;
+  Object.assign(detalhe, {memoria, escopo, commits});
+  desenharProjeto();
+}
+
+function rodaDe(e) {
+  if (!e?.principal) return "";
+  const pr = {nome: "Chat principal", principal: true, chamadas: 0, total: 0, ferramentas: 0, segundos: 0, modelos: [], esforcos: [], ...e.principal};
+  const itens = [pr, ...(e.agentes || []).map(g => ({modelos: [], esforcos: [], segundos: 0, ferramentas: 0, ...g}))].slice(0, 8);
+  const total = Math.max(1, itens.reduce((s, g) => s + (g.total || 0), 0));
+  const trabalhando = situacao(e).cls === "trab";
+  const ativos = instAtivos(itens, {estado: trabalhando ? "trabalhando" : "ocioso"});
+  const nomes = [...new Set(ativos.filter(a => a.nome !== "Chat principal").map(a => a.nome))];
+  return `<div class="bRoda">${astrolabio(itens, total, ativos)}</div>
+    <p class="bSub" style="text-align:center">${nomes.length ? `Trabalhando agora: <b>${esc(nomes.join(", "))}</b>` : trabalhando ? "O chat principal está trabalhando." : "Nenhum agente trabalhando agora."}</p>
+    <p class="bSub" style="text-align:center;margin:0">${fmt(total)} tokens nesta sessão</p>`;
+}
+
+function pontosDe(memoria) {
+  if (!memoria) return [];
+  return memoria.split("\n").filter(l => /^\s*[-*] /.test(l)).map(l => l.replace(/^\s*[-*] /, "")).slice(-12).reverse();
+}
+
+function desenharProjeto() {
+  const {p, memoria, escopo, commits} = detalhe, e = p.estado, full = p.repo.full_name;
+  const etapas = e?.etapas || [];
+  const marcas = {feita: "✓", andando: "•", pendente: ""};
+  $("#fab").hidden = true;
+  tela.innerHTML = `
+  <button class="bVoltar" data-acao="voltar">${ico("voltar")} Projetos</button>
+  <div class="bCard">
+    <div class="bLinha" style="justify-content:space-between"><h2>${esc(nomeBonito(p.repo))}</h2>${chip(e)}</div>
+    ${e?.pedido ? `<p class="bTexto" style="margin:8px 0 0">Último pedido: ${esc(e.pedido)}</p>` : ""}
+    <p class="bSub" style="margin:6px 0 0">${e ? `Atualizado ${quando(e.atualizado)}, ${ondeTxt(e)}` : "Este projeto ainda não registrou nenhuma sessão."}</p>
+    <a class="btn bBtn" href="${linkClaude(full, MSG_PRINCIPAL)}" target="_blank" rel="noopener">${ico("abrir")} Abrir chat principal</a>
+    <button class="btn bBtn sec" data-acao="pedir">${ico("falar")} Pedir algo a este projeto</button>
+    ${escopo && !etapas.some(x => x.status === "feita") ? `<a class="btn bBtn sec" href="${linkClaude(full, "Execute o plano")}" target="_blank" rel="noopener">${ico("play")} Executar o plano</a>` : ""}
+  </div>
+  ${e?.principal ? `<div class="bCard"><h3>Orquestra</h3>${rodaDe(e)}</div>` : ""}
+  ${etapas.length ? `<div class="bCard"><h3>Plano</h3>${progresso(etapas)}<ul class="bEtapas">${etapas.map(x =>
+    `<li class="${esc(x.status)}"><b>${marcas[x.status] ?? ""}</b><span class="bTexto">${esc(x.nome)}</span></li>`).join("")}</ul></div>` : ""}
+  ${escopo ? `<details class="bCard"><summary><h3 style="display:inline">Escopo</h3></summary><div class="md bTexto">${md(escopo)}</div></details>` : ""}
+  <div class="bCard"><h3>Memória</h3>${memoria === null ? `<p class="bSub">Lendo…</p>` : pontosDe(memoria).length ?
+    `<ul class="bLista bTexto">${pontosDe(memoria).map(l => `<li>${md(l).replace(/^<p>|<\/p>$/g, "")}</li>`).join("")}</ul>` : `<p class="bSub">Nenhum ponto registrado ainda.</p>`}</div>
+  <div class="bCard"><h3>Histórico</h3>${commits === null ? `<p class="bSub">Lendo…</p>` : commits.length ?
+    `<ul class="bLista bTexto">${commits.map(c => `<li>${esc(c.commit.message.split("\n")[0])} <span class="bSub">· ${quando(c.commit.author.date)}</span></li>`).join("")}</ul>` : `<p class="bSub">Sem commits.</p>`}
+    <a class="btn bBtn sec" href="${esc(p.repo.html_url || "https://github.com/" + full)}" target="_blank" rel="noopener">Ver no GitHub</a></div>`;
+}
+
+// ------------------------------------------------------------------ janelas (pedir, projeto novo, temas)
+function abrirModal(html) {
+  modal.innerHTML = `<div class="bModal" data-acao="fechar"><div class="bCard" role="dialog" aria-modal="true">${html}</div></div>`;
+  modal.querySelector("input,textarea")?.focus();
+}
+const fecharModal = () => { modal.innerHTML = ""; };
+
+function modalPedir() {
+  const full = detalhe.p.repo.full_name;
+  abrirModal(`<h2>Pedir algo</h2><p class="bSub">Abre o app do Claude neste projeto com o pedido escrito. É só tocar em enviar.</p>
+    <textarea class="bCampo" id="campoPedido" placeholder="O que você quer que seja feito?"></textarea>
+    <button class="btn bBtn" id="irPedido">${ico("abrir")} Abrir no app do Claude</button><button class="btn bBtn sec" data-acao="fechar">Cancelar</button>`);
+  $("#irPedido").onclick = () => { const t = $("#campoPedido").value.trim(); if (!t) return; window.open(linkClaude(full, t), "_blank", "noopener"); fecharModal(); };
+}
+
+function modalNovo() {
+  const repo = `${usuario}/${ENTRADA}`;
+  abrirModal(`<h2>Projeto novo</h2><p class="bSub">O Maestro monta o escopo, o plano e a tabela de agentes e espera a sua aprovação. Aprovado, o repositório é criado sozinho e você recebe o link do chat principal.</p>
+    <input class="bCampo" id="campoNome" placeholder="Nome do projeto" autocapitalize="words">
+    <textarea class="bCampo" id="campoEscopo" placeholder="O que você quer fazer? Pode ser curto."></textarea>
+    <button class="btn bBtn" id="irNovo">${ico("abrir")} Começar no app do Claude</button><button class="btn bBtn sec" data-acao="fechar">Cancelar</button>`);
+  $("#irNovo").onclick = () => {
+    const n = $("#campoNome").value.trim(), d = $("#campoEscopo").value.trim();
+    if (!n) return $("#campoNome").focus();
+    window.open(linkClaude(repo, `Vou começar um projeto novo: ${n}.${d ? " " + d : ""}`), "_blank", "noopener"); fecharModal();
+  };
+}
+
+function modalTemas() {
+  const atual = temaAtual();
+  abrirModal(`<h2>Tema</h2><div class="bTemas">${Object.entries(TEMAS).map(([k, t]) =>
+    `<button class="bTema ${k === atual ? "on" : ""}" data-tema="${k}" style="background:${t.amostra}">${esc(t.nome)}</button>`).join("")}</div>
+    ${guardado("token") ? `<button class="btn bBtn sec" data-acao="sair">Desligar do GitHub neste aparelho</button>` : ""}
+    <button class="btn bBtn sec" data-acao="fechar">Fechar</button>`);
+}
+
+function aplicarTema(t) {
+  if (!TEMAS[t]) t = "steampunk";
+  document.body.dataset.tema = t; guardado("tema", t);
+  $("#marca").innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${TEMAS[t].marca}</svg>`;
+  document.querySelector('meta[name="theme-color"]').content = TEMAS[t].cor || "#13281f";
+  if (aberto && detalhe) desenharProjeto(); else if (guardado("token")) desenharLista();
+}
+
+// ------------------------------------------------------------------ atualização automática
+function pararRelogio() { clearTimeout(relogio); relogio = null; }
+function agendar() {
+  pararRelogio();
+  if (document.hidden || !guardado("token")) return;
+  const trab = aberto ? situacao(detalhe?.p.estado).cls === "trab" : projetos.some(p => situacao(p.estado).cls === "trab");
+  relogio = setTimeout(async () => {
+    if (aberto && detalhe) {
+      const full = aberto, e = await estadoDe(full).catch(() => null);
+      if (e && aberto === full) { detalhe.p.estado = e; desenharProjeto(); }
+    } else await carregarLista();
+    agendar();
+  }, trab ? 8000 : 30000);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { aberto ? abrirProjeto(aberto) : carregarLista(); } agendar(); });
+
+// ------------------------------------------------------------------ cliques
+document.addEventListener("click", ev => {
+  const alvo = ev.target.closest("[data-abrir],[data-acao],[data-tema].bTema");
+  if (!alvo) return;
+  if (alvo.matches(".bModal") && ev.target !== alvo) return;
+  if (alvo.dataset.abrir) return abrirProjeto(alvo.dataset.abrir).then(agendar);
+  if (alvo.classList.contains("bTema")) return aplicarTema(alvo.dataset.tema), modalTemas();
+  ({
+    voltar: () => history.back(),
+    pedir: modalPedir,
+    fechar: fecharModal,
+    chave: () => { guardado("token", null); telaChave(); },
+    sair: () => { ["token", "usuario", "cache"].forEach(k => guardado(k, null)); usuario = ""; projetos = []; fecharModal(); telaChave(); },
+  })[alvo.dataset.acao]?.();
+});
+window.addEventListener("popstate", () => { if (aberto) { aberto = null; desenharLista(); carregarLista(); agendar(); } });
+$("#btAtualizar").onclick = () => { aberto ? abrirProjeto(aberto) : carregarLista(true); };
+$("#btTema").onclick = modalTemas;
+$("#fab").onclick = modalNovo;
+
+// ------------------------------------------------------------------ início
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+try { const c = JSON.parse(guardado("cache") || "null"); if (c) { usuario = c.usuario; projetos = c.projetos; } } catch {}
+usuario ||= guardado("usuario") || "";
+aplicarTema(guardado("tema") || "steampunk");
+if (!guardado("token")) telaChave();
+else carregarLista().then(agendar);
