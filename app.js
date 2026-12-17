@@ -219,7 +219,7 @@ function desenharLista(erro) {
       <div class="bLinha" style="justify-content:space-between"><h2>${esc(nomeBonito(p.repo))}</h2>${chip(p.estado)}</div>
       ${progresso(p.estado?.etapas)}
       <p class="bSub" style="margin:2px 0 0">${p.estado?.pedido ? "Último pedido: " + esc(p.estado.pedido.slice(0, 110)) : "Ainda sem pedidos registrados."}</p>
-      <p class="bSub" style="margin:4px 0 0">${p.estado ? `Atualizado ${quando(p.estado.atualizado)}, ${ondeTxt(p.estado)}` : `Última mudança ${quando(p.repo.pushed_at)}`}</p>
+      <p class="bSub" style="margin:4px 0 0">${p.estado ? `Atualizado ${quando(p.estado.atualizado)}, ${ondeTxt(p.estado)}` : `Última mudança ${quando(p.repo.pushed_at)}`}${p.estado?.contexto?.pct >= 75 ? ` · <b class="bQuente">contexto ${p.estado.contexto.pct}%</b>` : ""}</p>
     </button>`).join("") : (carregando ? `<div class="bCard bVazio"><p class="bTexto">Lendo seus projetos…</p></div>` :
       `<div class="bCard bVazio"><p class="bTexto">Nenhum projeto com o Maestro ainda. Comece um pelo botão Projeto novo.</p></div>`));
   $("#fab").hidden = !usuario;
@@ -245,6 +245,7 @@ function carregarLista(mostrar = false) {
       }
       const estados = await Promise.all(repos.map(r => estadoDe(r.full_name).catch(() => null)));
       projetos = repos.map((r, i) => ({repo: r, estado: estados[i]}));
+      projetos.forEach(p => vigiarRespostas(p.repo.full_name, p.estado));
       guardado("cache", JSON.stringify({usuario, projetos: projetos.map(p => ({repo: {name: p.repo.name, full_name: p.repo.full_name, description: p.repo.description, pushed_at: p.repo.pushed_at, html_url: p.repo.html_url}, estado: p.estado}))}));
       carregando = false;
       if (!aberto) desenharLista();
@@ -285,6 +286,56 @@ function rodaDe(e) {
     <p class="bSub" style="text-align:center;margin:0">${fmt(total)} tokens nesta sessão</p>`;
 }
 
+// ------------------------------------------------------------------ contexto (termômetro) e compactar
+function termometro(e) {
+  const c = e?.contexto;
+  if (!c?.limite) return "";
+  const al = TEMAS[temaAtual()]?.alerta || {l1: "Contexto", l2: "alto", acao: "Compactar"};
+  const nivel = c.pct >= 90 ? "critico" : c.pct >= 75 ? "alto" : "";
+  return `<div class="bCard bTermo ${nivel}"><div class="bLinha" style="justify-content:space-between"><h3>Contexto</h3>
+      <b class="bPct">${c.pct}%</b></div>
+    <div class="bBarra"><i style="width:${Math.max(2, c.pct)}%"></i><span style="left:75%"></span><span style="left:90%"></span></div>
+    <p class="bSub" style="margin:6px 0 0">${fmt(c.usado)} de ${fmt(c.limite)} tokens até o Claude compactar sozinho.
+      ${nivel ? `<b>${esc(al.l1.replace(/-$/, "") + (al.l1.endsWith("-") ? "" : " ") + al.l2)}</b>: hora de ${esc(al.verbo || "compactar")}.` : "Folga boa."}</p>
+    <button class="btn bBtn ${nivel ? "" : "sec"}" data-acao="compactar">${esc(nivel ? al.acao : "Compactar")}</button></div>`;
+}
+
+function modalCompactar() {
+  const {p} = detalhe, full = p.repo.full_name, e = p.estado || {};
+  const cont = `Continue o trabalho deste projeto numa sessão nova. Leia o MEMORIA.md e o ESCOPO.md (se houver) e retome a partir do último pedido: "${(e.pedido || "").slice(0, 200)}". Antes de seguir, me diga em 3 linhas onde paramos.`;
+  abrirModal(`<h2>Compactar o chat</h2>
+    <p class="bTexto">O Maestro não consegue mexer na sessão por aqui: quem compacta é o próprio Claude. São dois caminhos:</p>
+    <h3>1. Compactar a mesma sessão</h3>
+    <ol class="bTexto"><li>Abra o app do Claude → <b>Code</b> → a sessão deste projeto.</li>
+      <li>Envie a mensagem <b>/compact</b>. O Claude resume a conversa e continua dali, com o contexto leve.</li></ol>
+    <button class="btn bBtn" data-acao="copiarCompact">Copiar /compact</button>
+    <h3>2. Recomeçar numa sessão nova</h3>
+    <p class="bSub">Melhor quando a conversa ficou longa demais: a sessão nova lê a memória do projeto e segue do último pedido.</p>
+    <a class="btn bBtn sec" href="${linkClaude(full, cont)}" target="_blank" rel="noopener">${ico("abrir")} Abrir sessão nova já com o resumo</a>
+    <p class="bSub">O Claude também avisa sozinho, dentro da conversa, quando o contexto passa de 75% e de 90%.</p>
+    <button class="btn bBtn sec" data-acao="fechar">Fechar</button>`);
+}
+
+// ------------------------------------------------------------------ notificações de respostas
+const ultimoStatus = {};
+function vigiarRespostas(full, e) {
+  const antes = ultimoStatus[full], agora = situacao(e).cls === "trab" ? "trab" : "parado";
+  ultimoStatus[full] = agora;
+  if (antes !== "trab" || agora !== "parado" || guardado("avisos") !== "sim") return;
+  if (!document.hidden && aberto === full) return;
+  const p = projetos.find(x => x.repo.full_name === full), nome = p ? nomeBonito(p.repo) : full.split("/")[1];
+  const corpo = (e?.pedido ? `Pedido: ${e.pedido.slice(0, 110)}\n` : "") + "A resposta está pronta. Toque para ver.";
+  const opc = {body: corpo, tag: "resp-" + full, icon: "icone-192.png", badge: "icone-192.png", data: {projeto: full}};
+  (navigator.serviceWorker?.ready || Promise.reject()).then(r => r.showNotification(`${nome} respondeu`, opc))
+    .catch(() => { try { new Notification(`${nome} respondeu`, opc); } catch {} });
+}
+async function ligarAvisos() {
+  if (!("Notification" in window)) return alert("Este aparelho não aceita notificações pelo app.");
+  const r = await Notification.requestPermission();
+  guardado("avisos", r === "granted" ? "sim" : null);
+  modalTemas();
+}
+
 function pontosDe(memoria) {
   if (!memoria) return [];
   return memoria.split("\n").filter(l => /^\s*[-*] /.test(l)).map(l => l.replace(/^\s*[-*] /, "")).slice(-12).reverse();
@@ -305,6 +356,7 @@ function desenharProjeto() {
     <button class="btn bBtn sec" data-acao="pedir">${ico("falar")} Pedir algo a este projeto</button>
     ${escopo && !etapas.some(x => x.status === "feita") ? `<a class="btn bBtn sec" href="${linkClaude(full, "Execute o plano")}" target="_blank" rel="noopener">${ico("play")} Executar o plano</a>` : ""}
   </div>
+  ${termometro(e)}
   ${e?.principal ? `<div class="bCard"><h3>Orquestra</h3>${rodaDe(e)}</div>` : ""}
   ${etapas.length ? `<div class="bCard"><h3>Plano</h3>${progresso(etapas)}<ul class="bEtapas">${etapas.map(x =>
     `<li class="${esc(x.status)}"><b>${marcas[x.status] ?? ""}</b><span class="bTexto">${esc(x.nome)}</span></li>`).join("")}</ul></div>` : ""}
@@ -349,6 +401,9 @@ function modalTemas() {
   abrirModal(`<h2>Tema</h2><div class="bTemas">${Object.entries(TEMAS).map(([k, t]) =>
     `<button class="bTema ${k === atual ? "on" : ""}" data-tema="${k}" style="background:${t.amostra}">${esc(t.nome)}</button>`).join("")}</div>
     ${usuario && /Android/i.test(navigator.userAgent) && !document.referrer.startsWith("android-app://") ? `<a class="btn bBtn sec" href="https://github.com/${esc(usuario)}/maestro-bolso/releases/latest/download/Maestro-de-bolso.apk">Baixar o app para Android</a>` : ""}
+    ${guardado("token") && "Notification" in window ? (guardado("avisos") === "sim" && Notification.permission === "granted"
+      ? `<button class="btn bBtn sec" data-acao="desligarAvisos">Desligar avisos de respostas</button>`
+      : `<button class="btn bBtn sec" data-acao="avisos">Avisar quando um chat responder</button>`) : ""}
     ${guardado("token") ? `<button class="btn bBtn sec" data-acao="guia">Guia e verificação</button><button class="btn bBtn sec" data-acao="sair">Desligar do GitHub neste aparelho</button>` : ""}
     <button class="btn bBtn sec" data-acao="fechar">Fechar</button>`);
 }
@@ -365,15 +420,16 @@ function aplicarTema(t) {
 function pararRelogio() { clearTimeout(relogio); relogio = null; }
 function agendar() {
   pararRelogio();
-  if (document.hidden || !guardado("token")) return;
+  if (!guardado("token") || (document.hidden && guardado("avisos") !== "sim")) return;
   const trab = aberto ? situacao(detalhe?.p.estado).cls === "trab" : projetos.some(p => situacao(p.estado).cls === "trab");
   relogio = setTimeout(async () => {
-    if (aberto && detalhe) {
+    if (aberto && detalhe && !document.hidden) {
       const full = aberto, e = await estadoDe(full).catch(() => null);
+      if (e) vigiarRespostas(full, e);
       if (e && aberto === full) { detalhe.p.estado = e; desenharProjeto(); }
     } else await carregarLista();
     agendar();
-  }, trab ? 8000 : 30000);
+  }, document.hidden ? 60000 : trab ? 8000 : 30000);
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { aberto ? abrirProjeto(aberto) : carregarLista(); } agendar(); });
 
@@ -387,6 +443,10 @@ document.addEventListener("click", ev => {
   ({
     voltar: () => history.back(),
     pedir: modalPedir,
+    compactar: modalCompactar,
+    copiarCompact: () => navigator.clipboard?.writeText("/compact").then(() => { alvo.textContent = "Copiado!"; }),
+    avisos: ligarAvisos,
+    desligarAvisos: () => { guardado("avisos", null); modalTemas(); },
     guia: () => modalGuia(),
     fechar: fecharModal,
     chave: () => { guardado("token", null); telaChave(); },
@@ -407,8 +467,12 @@ if ("serviceWorker" in navigator) {
 try { const c = JSON.parse(guardado("cache") || "null"); if (c) { usuario = c.usuario; projetos = c.projetos; } } catch {}
 usuario ||= guardado("usuario") || "";
 aplicarTema(guardado("tema") || "steampunk");
+const pelaNotificacao = new URLSearchParams(location.search).get("p");
+navigator.serviceWorker?.addEventListener("message", m => { if (m.data?.projeto) abrirProjeto(m.data.projeto).then(agendar); });
 concluirLogin().then(voltou => {
   if (voltou) return;
   if (!guardado("token")) telaChave();
-  else carregarLista().then(agendar);
+  else carregarLista().then(() => {
+    if (pelaNotificacao) { history.replaceState(null, "", location.pathname); return abrirProjeto(pelaNotificacao); }
+  }).then(agendar);
 });

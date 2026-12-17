@@ -62,3 +62,15 @@ a{color:var(--latao2)}
 .bGuia h4{margin:0 0 2px;font-size:14px;color:var(--latao1)}
 .bGuia .bSub{margin:0 0 4px}
 .bModal details{margin:10px 0}
+
+/* termômetro de contexto */
+.bTermo .bPct{font:700 1.15rem/1 var(--placa,inherit);color:var(--texto2,#e3d6ba)}
+.bBarra{position:relative;height:12px;border-radius:7px;margin-top:10px;background:color-mix(in srgb,var(--borda,#3b240c) 70%,#000);overflow:hidden;box-shadow:inset 0 1px 3px #0008}
+.bBarra i{position:absolute;inset:0 auto 0 0;border-radius:7px;background:linear-gradient(90deg,var(--anel2,#c99a4a),var(--brilho,#ffb547));transition:width .6s}
+.bBarra span{position:absolute;top:0;bottom:0;width:2px;background:#0009}
+.bTermo.alto .bBarra i{background:linear-gradient(90deg,var(--brilho,#ffb547),#ff8a3d)}
+.bTermo.critico{border-color:#e0533d;box-shadow:0 0 0 1px #e0533d55,0 0 18px #e0533d33}
+.bTermo.critico .bBarra i{background:linear-gradient(90deg,#ff8a3d,#e0533d);animation:bPulsa 1.4s ease-in-out infinite}
+.bTermo.critico .bPct,.bQuente{color:#ff8a6a}
+@keyframes bPulsa{50%{filter:brightness(1.35)}}
+@media (prefers-reduced-motion:reduce){.bTermo.critico .bBarra i{animation:none}}

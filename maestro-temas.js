@@ -177,14 +177,19 @@ function astrolabio(itens, total, ativos = []){
       <g opacity=".35">${[...Array(9)].map((_, i) => `<line x1="20" y1="${60 + i*22}" x2="280" y2="${60 + i*22}" stroke="#9d4dff" stroke-width=".6"/>`).join("")}</g>`;
   }
 
-  const raio = k => R0 - k * PASSO;
-  const aneis = itens.map((g, k) => {
+  // no radar só aparece quem está trabalhando de fato; o chat principal fica como anel de referência,
+  // com o marcador só quando ele trabalha. A cor de cada agente continua a mesma (pelo índice original).
+  const vivos = new Set(ativos.map(a => a.k));
+  const vis = itens.map((g, k) => ({g, k})).filter(({g, k}) => g.principal || vivos.has(k));
+  const ordemVis = new Map(vis.map((v, i) => [v.k, i]));
+  const raio = k => R0 - (ordemVis.get(k) ?? k) * PASSO;
+  const aneis = vis.map(({g, k}) => {
     const r = raio(k), circ = 2 * Math.PI * r, share = g.total / total, len = Math.max(share * circ, 2), cor = corAgente(k);
     const ang = share * 2 * Math.PI, px = C0 + r * Math.sin(ang), py = C0 - r * Math.cos(ang);
     return `<g class="anel"><title>${esc(g.nome)}: ${fmt(g.total)} tokens (${(share*100).toFixed(1)}%)</title>
       <circle cx="${C0}" cy="${C0}" r="${r}" fill="none" stroke="${tema === "zen" ? "#00000014" : "#ffffff0d"}" stroke-width="${LARG}"/>
       <circle class="arco" data-k="${k}" cx="${C0}" cy="${C0}" r="${r}" stroke="${cor}" color="${cor}" stroke-width="${LARG}" stroke-dasharray="${len.toFixed(1)} ${circ.toFixed(1)}" style="--c:${len.toFixed(1)};stroke-dashoffset:0;animation-delay:${k*120}ms" transform="rotate(-90 ${C0} ${C0})"/>
-      <circle class="astroPlaneta" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${faixa ? 3.2 : 4.5}" fill="${tema === "steampunk" ? "url(#gOrbe)" : cor}" style="stroke:var(--placaTxt);animation-delay:${900 + k*120}ms;transform-origin:${px.toFixed(1)}px ${py.toFixed(1)}px" stroke-width="1"/></g>`;
+      ${vivos.has(k) ? `<circle class="astroPlaneta" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${faixa ? 3.2 : 4.5}" fill="${tema === "steampunk" ? "url(#gOrbe)" : cor}" style="stroke:var(--placaTxt);animation-delay:${900 + k*120}ms;transform-origin:${px.toFixed(1)}px ${py.toFixed(1)}px" stroke-width="1"/>` : ""}</g>`;
   }).join("");
 
   // mecânicas dos temas sem cenário: o que gira ou anda mostra quem está trabalhando
@@ -221,3 +226,6 @@ function astrolabio(itens, total, ativos = []){
     <text x="150" y="${ty}" text-anchor="middle" font-size="${tema === "sintetizador" ? 14 : 13}" font-weight="700" ${fonte} ${txtSombra}style="fill:${txtCor}">${fmt(total)}</text>
     <text x="150" y="${tema === "sintetizador" ? 194 : ty + 12}" text-anchor="middle" font-size="7.5" ${fonte} ${txtSombra}style="fill:${tema === "sintetizador" ? "#2de2e6" : txtCor}" letter-spacing="1">TOKENS</text></svg>`;
 }
+
+// degradês da roda (latão, orbe, disco)
+document.addEventListener('DOMContentLoaded', () => document.body.insertAdjacentHTML('afterbegin', "<svg width=\"0\" height=\"0\" style=\"position:absolute\" aria-hidden=\"true\"><defs>\n    <radialGradient id=\"gOrbe\" cx=\"38%\" cy=\"32%\" r=\"70%\"><stop offset=\"0\" style=\"stop-color:var(--orbe1)\"/><stop offset=\".35\" style=\"stop-color:var(--orbe2)\"/><stop offset=\".75\" style=\"stop-color:var(--orbe3)\"/><stop offset=\"1\" style=\"stop-color:var(--orbe4)\"/></radialGradient>\n    <radialGradient id=\"gDisco\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\".55\" style=\"stop-color:var(--disco1)\"/><stop offset=\".97\" style=\"stop-color:var(--disco2)\"/><stop offset=\"1\" stop-color=\"#000\"/></radialGradient>\n    <linearGradient id=\"gLatao\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" style=\"stop-color:var(--latao1)\"/><stop offset=\".3\" style=\"stop-color:var(--latao2)\"/><stop offset=\".55\" style=\"stop-color:var(--latao4)\"/><stop offset=\".8\" style=\"stop-color:var(--latao2)\"/><stop offset=\"1\" style=\"stop-color:var(--latao4)\"/></linearGradient>\n  </defs></svg>"));
