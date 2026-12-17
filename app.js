@@ -56,6 +56,14 @@ async function concluirLogin() {   // volta do GitHub com ?code=…
   tela.innerHTML = `<div class="bCard bVazio"><p class="bTexto">Entrando…</p></div>`;
   try {
     guardarChaves(await pedirLogin("/token", {code}));
+    // login e instalação num fluxo só: sem o app instalado nos repositórios, segue direto para a instalação;
+    // ao confirmar, o GitHub volta para cá com outro código e o login termina sozinho
+    const inst = await gh("/user/installations").catch(() => ({total_count: 1}));
+    if (inst.total_count === 0 && !q.get("installation_id")) {
+      tela.innerHTML = `<div class="bCard bVazio"><p class="bTexto">Falta dar acesso aos projetos. Abrindo a instalação no GitHub: escolha <b>All repositories</b> e toque em <b>Install</b>.</p></div>`;
+      location.href = `https://github.com/apps/${LOGIN.app}/installations/new`;
+      return true;
+    }
     const u = await gh("/user"); usuario = u.login; guardado("usuario", usuario);
     carregarLista(true).then(agendar); modalGuia(true);
   } catch (e) { guardado("token", null); telaChave("Não deu para entrar: " + e.message); }
@@ -129,7 +137,7 @@ const ETAPAS_GUIA = [
   ["App do Claude no celular, com o Claude Code", "É nele que os chats acontecem; o Maestro de bolso abre o chat certo com a mensagem pronta.",
     `Instale o app do Claude, entre na sua conta e abra a área <b>Code</b> uma vez para ligar ao GitHub.`],
   ["Entrar com GitHub", "Dá ao Maestro de bolso acesso só de leitura aos projetos, sem poder mudar nada. Vale para qualquer aparelho em que você entrar.",
-    `Toque em <b>Entrar com GitHub</b> aqui embaixo e aprove. Na primeira vez o GitHub também pede para instalar o app <b>Maestro de bolso</b>: escolha <b>All repositories</b>, para os projetos novos entrarem sozinhos.`],
+    `Toque em <b>Entrar com GitHub</b> aqui embaixo e aprove. Na primeira vez o app segue direto para a instalação no GitHub: escolha <b>All repositories</b> (assim os projetos novos entram sozinhos) e toque em <b>Install</b>.`],
 ];
 
 function guiaHtml() {
@@ -389,7 +397,11 @@ $("#btTema").onclick = modalTemas;
 $("#fab").onclick = modalNovo;
 
 // ------------------------------------------------------------------ início
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator) {
+  const tinha = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("sw.js").then(r => r.update()).catch(() => {});
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (tinha && !sessionStorage.getItem("bolso.recarregou")) { sessionStorage.setItem("bolso.recarregou", "1"); location.reload(); } });
+}
 try { const c = JSON.parse(guardado("cache") || "null"); if (c) { usuario = c.usuario; projetos = c.projetos; } } catch {}
 usuario ||= guardado("usuario") || "";
 aplicarTema(guardado("tema") || "steampunk");
