@@ -75,30 +75,75 @@ function aviso(txt, chave) {
 }
 
 // ------------------------------------------------------------------ telas
+const POR_QUE_GITHUB = `<p class="bTexto">No celular não existe o seu PC. Por isso tudo do Maestro mora no <b>GitHub</b>, em repositórios <b>privados</b>:
+  cada projeto, a memória dele (MEMORIA.md), o plano e o andamento das sessões. O app do Claude trabalha nesses repositórios
+  e o Maestro de bolso lê o que acontece neles. Sem o GitHub, o celular não teria onde encontrar nem guardar os projetos.</p>`;
+
+const ETAPAS_GUIA = [
+  ["Conta no GitHub", "É onde ficam os projetos e a memória, sempre em repositórios privados.",
+    `<a href="https://github.com/signup" target="_blank" rel="noopener">Criar conta</a> (se ainda não tiver).`],
+  ["App do Claude no GitHub, em todos os repositórios", "Sem isso as sessões do Claude no celular não enxergam os projetos privados.",
+    `<a href="https://github.com/apps/claude/installations/new" target="_blank" rel="noopener">Instalar o app Claude no GitHub</a> e escolher <b>All repositories</b>.`],
+  ["App do Claude no celular, com o Claude Code", "É nele que os chats acontecem; o Maestro de bolso abre o chat certo com a mensagem pronta.",
+    `Instale o app do Claude, entre na sua conta e abra a área <b>Code</b> uma vez para ligar ao GitHub.`],
+  ["Chave só de leitura", "Deixa o Maestro de bolso ler os projetos sem poder mudar nada. Fica guardada só neste aparelho.",
+    `<ol class="bLista"><li>Toque em <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">criar a chave no GitHub</a>.</li>
+     <li><b>Token name</b>: <i>Maestro de bolso</i>. <b>Expiration</b>: a validade que preferir (1 ano, por exemplo).</li>
+     <li><b>Repository access</b>: <b>All repositories</b>.</li>
+     <li><b>Permissions</b> → <b>Add permissions</b> → <b>Contents</b> → <b>Read-only</b> (o <b>Metadata</b> entra sozinho).</li>
+     <li><b>Generate token</b> e copie a chave (ela aparece uma vez só).</li></ol>`],
+  ["Colar a chave aqui", "Pronto: os projetos aparecem e o andamento se atualiza sozinho.", ""],
+];
+
+function guiaHtml() {
+  return `${POR_QUE_GITHUB}<ol class="bGuia">${ETAPAS_GUIA.map(([t, pq, como]) =>
+    `<li><h4>${t}</h4><p class="bSub">Por quê: ${pq}</p>${como ? `<div class="bTexto">${como}</div>` : ""}</li>`).join("")}</ol>`;
+}
+
 function telaChave(erro = "") {
   pararRelogio();
+  $("#fab").hidden = true;
   tela.innerHTML = `
   <div class="bCard">
-    <h2>Ligar ao GitHub</h2>
-    <p class="bTexto">O Maestro de bolso lê seus projetos direto do GitHub, com uma chave <b>só de leitura</b> que fica guardada apenas neste aparelho.</p>
-    <ol class="bLista bTexto">
-      <li>Toque em <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">criar a chave no GitHub</a>.</li>
-      <li>Em <b>Token name</b>, escreva <i>Maestro de bolso</i>; em <b>Expiration</b>, escolha a validade.</li>
-      <li>Em <b>Repository access</b>, marque <b>All repositories</b>.</li>
-      <li>Em <b>Permissions → Repositories</b>, adicione <b>Contents</b> como <b>Read-only</b> (o <b>Metadata</b> entra sozinho).</li>
-      <li>Toque em <b>Generate token</b>, copie a chave e cole aqui embaixo.</li>
-    </ol>
-    <input class="bCampo" id="campoChave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
-    <button class="btn bBtn" id="salvarChave">Entrar</button>
+    <h2>Configurar o Maestro de bolso</h2>
+    ${guiaHtml()}
+    <input class="bCampo" id="campoChave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole a chave: github_pat_…">
+    <button class="btn bBtn" id="salvarChave">Conectar ao GitHub</button>
     ${erro ? `<p class="bTexto" style="color:var(--cobre)">${esc(erro)}</p>` : ""}
   </div>`;
   $("#salvarChave").onclick = async () => {
     const v = $("#campoChave").value.trim();
-    if (!v) return;
+    if (!v) return $("#campoChave").focus();
     guardado("token", v);
-    try { const u = await gh("/user"); usuario = u.login; guardado("usuario", usuario); carregarLista(true); }
+    try { const u = await gh("/user"); usuario = u.login; guardado("usuario", usuario); await carregarLista(true); agendar(); modalGuia(true); }
     catch (e) { guardado("token", null); telaChave(e.chave ? "Essa chave não foi aceita. Confira se copiou inteira." : e.message); }
   };
+}
+
+// verificação: o que dá para conferir daqui (chave, projetos, entrada de projetos novos, andamento publicado)
+async function verificar() {
+  const itens = [];
+  const ok = (bom, txt, dica = "") => itens.push(`<li class="${bom ? "feita" : ""}"><b>${bom ? "✓" : "!"}</b><span class="bTexto">${txt}${!bom && dica ? `<br><span class="bSub">${dica}</span>` : ""}</span></li>`);
+  try {
+    const u = await gh("/user"); ok(true, `Chave aceita (conta ${esc(u.login)}).`);
+    const lista = projetos.filter(p => p.repo.name !== ENTRADA);
+    ok(lista.length > 0, `${lista.length} projeto(s) do Maestro encontrados.`, "Se esperava ver projetos, confira na chave o <b>All repositories</b> e a permissão <b>Contents</b>.");
+    ok(projetos.some(p => p.repo.name === ENTRADA), "Entrada de projetos novos (projetos-novos) pronta.", "Sem ela o botão Projeto novo não cria o repositório sozinho. Prepare pelo Maestro do PC.");
+    const vivos = lista.filter(p => p.estado).length;
+    ok(vivos > 0, `${vivos} projeto(s) já mostram o andamento das sessões.`, "Normal no começo: o andamento aparece depois da primeira sessão aberta em cada projeto.");
+    const r = lista[0] && await gh(`/repos/${lista[0].repo.full_name}/contents/MEMORIA.md`, {cru: true, nulo404: true}).then(() => true, () => false);
+    if (lista[0]) ok(r, "Leitura dos arquivos dos projetos funcionando.", "Falta a permissão <b>Contents (Read-only)</b> na chave.");
+  } catch (e) { ok(false, esc(e.message)); }
+  return `<ul class="bEtapas">${itens.join("")}</ul>`;
+}
+
+async function modalGuia(acabouDeConectar = false) {
+  abrirModal(`<h2>${acabouDeConectar ? "Conectado!" : "Como o Maestro funciona"}</h2>
+    <h3>Verificação</h3><div id="bVerif"><p class="bSub">Conferindo…</p></div>
+    <details ${acabouDeConectar ? "" : "open"}><summary><h3 style="display:inline">Etapas e por quê</h3></summary>${guiaHtml()}</details>
+    <button class="btn bBtn" data-acao="fechar">${acabouDeConectar ? "Ver meus projetos" : "Fechar"}</button>`);
+  const v = await verificar();
+  const alvo = $("#bVerif"); if (alvo) alvo.innerHTML = v;
 }
 
 function desenharLista(erro) {
@@ -227,7 +272,8 @@ function modalTemas() {
   const atual = temaAtual();
   abrirModal(`<h2>Tema</h2><div class="bTemas">${Object.entries(TEMAS).map(([k, t]) =>
     `<button class="bTema ${k === atual ? "on" : ""}" data-tema="${k}" style="background:${t.amostra}">${esc(t.nome)}</button>`).join("")}</div>
-    ${guardado("token") ? `<button class="btn bBtn sec" data-acao="sair">Desligar do GitHub neste aparelho</button>` : ""}
+    ${/Android/i.test(navigator.userAgent) && !document.referrer.startsWith("android-app://") ? `<a class="btn bBtn sec" href="https://github.com/${"Gaso" + "uma"}/maestro-bolso/releases/latest/download/Maestro-de-bolso.apk">Baixar o app para Android</a>` : ""}
+    ${guardado("token") ? `<button class="btn bBtn sec" data-acao="guia">Guia e verificação</button><button class="btn bBtn sec" data-acao="sair">Desligar do GitHub neste aparelho</button>` : ""}
     <button class="btn bBtn sec" data-acao="fechar">Fechar</button>`);
 }
 
@@ -265,6 +311,7 @@ document.addEventListener("click", ev => {
   ({
     voltar: () => history.back(),
     pedir: modalPedir,
+    guia: () => modalGuia(),
     fechar: fecharModal,
     chave: () => { guardado("token", null); telaChave(); },
     sair: () => { ["token", "usuario", "cache"].forEach(k => guardado(k, null)); usuario = ""; projetos = []; fecharModal(); telaChave(); },

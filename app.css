@@ -57,3 +57,8 @@ textarea.bCampo{min-height:92px;resize:vertical}
 a{color:var(--latao2)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .btn.bBtn.sec{background:color-mix(in srgb,var(--latao4) 35%,transparent);color:var(--latao1);border-color:var(--latao3);text-shadow:none;box-shadow:none}
+.bGuia{margin:10px 0 4px;padding-left:22px}
+.bGuia>li{margin:0 0 12px}
+.bGuia h4{margin:0 0 2px;font-size:14px;color:var(--latao1)}
+.bGuia .bSub{margin:0 0 4px}
+.bModal details{margin:10px 0}

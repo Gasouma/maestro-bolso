@@ -1470,3 +1470,23 @@ body[data-tema="zen"] .astro .arco{stroke-width:4}
 @keyframes alCortinaD{0%{transform:translateX(100%)}35%,58%{transform:translateX(0)}100%{transform:translateX(100%)}}
 .alBambinela{position:absolute;left:0;right:0;top:0;height:26px;z-index:5;background:radial-gradient(ellipse at 50% 0,#b02032,#6a0e18 70%);box-shadow:inset 0 -4px 0 #e6c97a,0 6px 12px #000a;
   border-radius:0 0 50% 50% / 0 0 14px 14px;animation:alSome 3s forwards}
+
+#config{position:fixed;inset:0;z-index:83;background:#050302cc;display:flex;align-items:center;justify-content:center;padding:3vh 2vw;animation:fade .2s}
+.caixaConfig{position:relative;width:min(860px,96vw);max-height:90vh;display:flex;flex-direction:column;border-radius:14px;--fundo:var(--sup1);overflow:hidden;animation:pendura .5s}
+.caixaConfig>header{display:flex;align-items:center;gap:12px;padding:14px 16px 12px 20px;border-bottom:1px solid var(--linhaCor)}
+.caixaConfig>header svg{width:26px;height:26px;color:var(--latao1);flex:none}
+.caixaConfig>header .placa{flex:1}
+#configCorpo{overflow:auto;padding:16px 22px 22px}
+#configCorpo .leia{font-family:var(--leitura);text-transform:none;letter-spacing:0;line-height:1.5}
+.modos{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:12px 0 18px}
+.modo{border:1px solid var(--linhaCor);border-radius:12px;padding:14px;background:#0003;cursor:pointer;text-align:left;color:var(--texto);font:inherit}
+.modo.on{border-color:var(--latao2);box-shadow:0 0 0 2px var(--latao3),0 0 18px #0008}
+.modo h3{margin:0 0 6px;color:var(--latao1)}
+.modo ul{margin:6px 0 0;padding-left:18px}
+.passos{list-style:none;margin:8px 0 0;padding:0}
+.passos li{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:10px 0;border-bottom:1px dashed var(--linhaCor)}
+.passos li>b{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--latao3);font-size:13px}
+.passos li.ok>b{background:var(--latao2);color:#1a1206}
+.passos li.falta>b{border-color:var(--cobre);color:var(--cobre)}
+.passos h4{margin:0 0 3px;color:var(--latao1)}
+.passos code{user-select:all}
