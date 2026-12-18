@@ -781,10 +781,21 @@ function desenharProjeto() {
   efeitosContexto(full, e?.contexto, tela.querySelector(".bTermo"));
 }
 // troca o conteúdo mantendo abertos os <details data-id> que estavam abertos
+// e mantém a roda girando sem saltos: a roda redesenhada continua do mesmo ângulo
+// (atraso negativo = tempo que a roda antiga já tinha girado), sem repetir a entrada.
 function trocarHtml(alvo, html) {
   const abertos = new Set([...alvo.querySelectorAll("details[data-id][open]")].map(d => d.dataset.id));
+  // tempo da animação contínua da roda antiga (recolocar o elemento antigo não serve: voltar ao DOM reinicia as animações)
+  // (tempo ativo = tempo local menos o atraso, que já é negativo numa roda redesenhada)
+  const giro = Math.max(0, ...(alvo.querySelector(".bRoda")?.getAnimations({subtree: true}) || [])
+    .map(a => a.effect?.getComputedTiming?.()).filter(t => t && t.iterations === Infinity && t.localTime != null)
+    .map(t => t.localTime - t.delay));
   alvo.innerHTML = html;
   alvo.querySelectorAll("details[data-id]").forEach(d => { if (abertos.has(d.dataset.id)) d.open = true; });
+  const nova = alvo.querySelector(".bRoda");
+  if (!nova || !giro) return;
+  nova.classList.add("seguir");
+  nova.style.setProperty("--desde", `${-giro / 1000}s`);
 }
 
 // animações do contexto (efeitos.js, se existir): compactou (queda de 20 pontos ou contexto.compactada) e sobrecarga (≥ 90%)

@@ -46,6 +46,12 @@ textarea.bCampo{min-height:92px;resize:vertical}
 .bLista li{margin:4px 0}
 .bRoda{display:grid;place-items:center;margin:4px auto 0;max-width:340px}
 .bRoda .astro{width:100%;height:auto}
+/* no celular a roda gira mais rápido que no PC, para o movimento aparecer */
+.bRoda .astro .engGira{animation-duration:36s}
+.bRoda .astro .orbe{animation-duration:30s}
+.bRoda .astro .estrelaAstro{animation-duration:40s}
+/* roda redesenhada: continua do mesmo ponto (ver trocarHtml) */
+.bRoda.seguir *{animation-delay:var(--desde)!important}
 .bVoltar{display:inline-flex;align-items:center;gap:6px;background:none;border:0;color:var(--latao2);font:inherit;padding:6px 0;cursor:pointer}
 .bAviso{border-color:var(--cobre)}
 .bTemas{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
@@ -297,6 +303,8 @@ body[data-tema="padrao"] .bLimite,body[data-tema="matrix"] .bLimite,body[data-te
 body[data-tema="classico"] .bLimite,body[data-tema="classico"] .bLimFaixa{border-color:var(--latao2)}
 body[data-tema="zen"] .bLimite{border-radius:6px}
 body[data-tema="sintetizador"] .bLimite,body[data-tema="sintetizador"] .bLimFaixa{box-shadow:0 0 10px #ff2bd666}
+/* tema-ferro:inicio */
 body[data-tema="ferro"] .bLimite,body[data-tema="ferro"] .bLimFaixa{box-shadow:0 0 10px #5ff3ff66,inset 0 0 8px #5ff3ff22}
 body[data-tema="ferro"] .bLimite.livre,body[data-tema="ferro"] .bLimFaixa.livre{box-shadow:0 0 12px #7fe3a5aa,inset 0 0 8px #7fe3a522}
+/* tema-ferro:fim */
 @media (prefers-reduced-motion:reduce){.bLimite,.bLimite svg .pt,.bLimFaixa,.bLimFaixa svg .pt,.bBtn.bContinuar,.bLimBarra i,#bToast{animation:none!important;transition:none!important}}
