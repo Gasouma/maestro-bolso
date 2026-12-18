@@ -1656,3 +1656,29 @@ body[data-tema="ferro"] .alivioChat,.tema-ferro{--al:#5ff3ff}
   body[data-tema="ferro"] .marca svg,body[data-tema="ferro"] .bulbo,body[data-tema="ferro"] .tubo .nivel{animation:none!important}
 }
 /* tema-ferro:fim */
+/* ===================================================================== limite de uso: espera e retomada automática */
+.estadoTxt.aguardando{color:var(--ambar)}
+.st.aguardando{animation:esperaLim 2.6s ease-in-out infinite}
+@keyframes esperaLim{50%{filter:brightness(.5) saturate(.6)}}
+.pcab .ident .estadoTxt.aguardando{font-family:var(--placa);text-transform:uppercase;letter-spacing:.06em;white-space:normal;flex-wrap:wrap;line-height:1.3;row-gap:1px;column-gap:6px;overflow:visible;text-overflow:clip}
+.relLim{font-variant-numeric:tabular-nums;color:var(--brilho);text-shadow:0 0 6px color-mix(in srgb,var(--brilho) 45%,transparent);white-space:nowrap}
+.pmsgs .cartaoLimite .sugIco{animation:none}
+.pmsgs .cartaoLimite .sugIco svg{animation:ampulheta 3s ease-in-out infinite}
+@keyframes ampulheta{0%,40%{transform:rotate(0)}50%,90%{transform:rotate(180deg)}100%{transform:rotate(360deg)}}
+.cartaoLimite .contagem{display:inline-block;margin:0 0 10px;padding:2px 10px;border-radius:6px;font:600 19px/1.3 var(--placa);letter-spacing:.08em;text-transform:uppercase;
+  font-variant-numeric:tabular-nums;color:var(--brilho);background:var(--poco,#0006);box-shadow:inset 0 2px 5px #000a,0 0 0 1px #0008}
+.cartaoLimite .fimLim{display:none;margin:4px 0 0}
+.cartaoLimite.encerrado{opacity:.72;animation:none}
+.cartaoLimite.encerrado .sugAcoes,.cartaoLimite.encerrado .contagem{display:none}
+.cartaoLimite.encerrado .fimLim{display:block}
+.cartaoLimite.encerrado .sugIco svg{animation:none}
+#esperaLim{gap:6px}
+#esperaLim b{font-variant-numeric:tabular-nums}
+#esperaLim .rot{white-space:nowrap}
+#esperaLim .rot .longo{display:none}
+@media (min-width:1700px){#esperaLim .rot .longo{display:inline}}
+@media (max-width:640px){#esperaLim .rot{display:none}#esperaLim{padding:4px 8px}}
+.chatItem .info .estadoTxt.aguardando{flex:0 1 auto;white-space:normal;overflow-wrap:anywhere;min-width:0}
+.listaLim{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+.listaLim li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;cursor:pointer}
+.listaLim li b{font:400 13.5px var(--placa);text-transform:uppercase;letter-spacing:.05em;overflow-wrap:anywhere}

@@ -249,3 +249,54 @@ body[data-tema="matrix"] .bTermo .bBarra i::after{background:repeating-linear-gr
 .bTokens .bBarra{height:8px;margin:4px 0}
 .bTok i{background:linear-gradient(90deg,var(--anel2,#c99a4a),var(--brilho,#ffb547))}
 .bTokCard .bPct{font-size:1.15rem}
+
+/* limite de uso: selo com relógio regressivo, faixa no topo das listas, bloco por chat e botão Continuar */
+@keyframes bLimGira{to{transform:rotate(360deg)}}
+@keyframes bLibera{50%{box-shadow:0 0 0 1px #7fe3a5,0 0 16px #7fe3a5aa}}
+.bLimite{display:inline-flex;align-items:center;flex-wrap:wrap;gap:3px 6px;max-width:100%;min-height:26px;padding:3px 10px;border-radius:99px;box-sizing:border-box;
+  font:600 11px/1.2 var(--placa,inherit);letter-spacing:.08em;text-transform:uppercase;vertical-align:middle;
+  border:1px solid var(--brilho,#ffb547);color:var(--latao1);background:color-mix(in srgb,var(--poco,#000) 82%,transparent);box-shadow:0 0 8px color-mix(in srgb,var(--brilho,#ffb547) 30%,transparent)}
+.bLimite svg{width:15px;height:15px;flex:none;color:var(--brilho,#ffb547)}
+.bLimite svg .pt{transform-origin:12px 13px;animation:bLimGira 8s linear infinite}
+.bLimite time{font-variant-numeric:tabular-nums;letter-spacing:.05em;color:var(--brilho,#ffb547);white-space:nowrap}
+.bLimite.livre{border-color:#7fe3a5;color:#dcffe9;animation:bLibera 1.8s ease-in-out infinite}
+.bLimite.livre svg{color:#7fe3a5}
+.bLimite.livre svg .pt{animation:none}
+.bChat .bLimite,.bChatP .bLimite{align-self:flex-start;margin:3px 0 1px}
+.bChatP .bLimite{background:#1b1206;color:#ffe7a3}
+button.bCard.comLimite{border-color:var(--brilho,#ffb547)}
+.bLimFaixa{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin:8px 0;padding:8px 12px;border-radius:12px;box-sizing:border-box;cursor:pointer;
+  font:600 12.5px/1.35 var(--placa,inherit);letter-spacing:.07em;text-transform:uppercase;text-align:left;color:var(--texto);
+  border:1px solid var(--brilho,#ffb547);background:color-mix(in srgb,var(--brilho,#ffb547) 14%,var(--fundoApp));box-shadow:0 0 12px color-mix(in srgb,var(--brilho,#ffb547) 25%,transparent)}
+.bLimFaixa svg{width:22px;height:22px;flex:none;color:var(--brilho,#ffb547)}
+.bLimFaixa svg .pt{transform-origin:12px 13px;animation:bLimGira 8s linear infinite}
+.bLimFaixa span{min-width:0;overflow-wrap:anywhere}
+.bLimFaixa.livre{border-color:#7fe3a5;background:color-mix(in srgb,#7fe3a5 14%,var(--fundoApp));box-shadow:0 0 12px #7fe3a544;animation:bLibera 1.8s ease-in-out infinite}
+.bLimFaixa.livre svg{color:#7fe3a5}
+.bLimFaixa:focus-visible,.bContinuar:focus-visible{outline:2px solid var(--brilho,#ffb547);outline-offset:2px}
+.bMenu .bLimFaixa{font-size:11.5px;margin:10px 0 4px}
+.bLimCard{border-color:var(--brilho,#ffb547)}
+.bLimCard.livre,.bModal .bLimItem.livre{border-color:#7fe3a5}
+.bLimItem{padding:10px 0;border-bottom:1px dashed #ffffff1a}
+.bLimItem:last-of-type{border-bottom:0}
+.bModal>.bCard>.bLimItem{margin:10px 0;padding:12px;border:1px solid color-mix(in srgb,var(--latao3) 60%,transparent);border-radius:12px;background:#0003}
+.bLimTit{font-size:13.5px;color:var(--latao1);letter-spacing:.05em;overflow-wrap:anywhere;min-width:0;flex:1 1 140px}
+.bLimBarra{height:6px;margin:8px 0}
+.bLimBarra i{width:var(--p,0%);transition:width 1s linear}
+.bLimItem.livre .bLimBarra i{background:#7fe3a5}
+.bBtn.bContinuar{min-height:58px;margin-top:12px;font-size:17px;letter-spacing:.12em;border-color:#7fe3a5;animation:bLibera 1.8s ease-in-out infinite}
+.bContNota{margin:6px 0 0}
+#bToast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:90;transform:translate(-50%,16px);opacity:0;pointer-events:none;
+  width:max-content;max-width:min(92vw,420px);padding:12px 16px;border-radius:12px;box-sizing:border-box;text-align:center;
+  font:14px/1.4 var(--leitura,system-ui);text-transform:none;letter-spacing:0;color:var(--texto);
+  background:var(--cartaoAberto,#1b1a17);border:1px solid #7fe3a5;box-shadow:0 6px 22px #000b,0 0 14px #7fe3a544;transition:opacity .25s,transform .25s}
+#bToast.on{opacity:1;transform:translate(-50%,0)}
+/* padrão e matrix: o tema não usa maiúsculas nem espaçamento largo */
+body[data-tema="padrao"] .bLimite,body[data-tema="matrix"] .bLimite,body[data-tema="padrao"] .bLimFaixa,body[data-tema="matrix"] .bLimFaixa{text-transform:none;letter-spacing:0}
+/* temas claros (steampunk, claude, clássico): o selo sobre a placa e o texto da faixa mantêm contraste */
+body[data-tema="classico"] .bLimite,body[data-tema="classico"] .bLimFaixa{border-color:var(--latao2)}
+body[data-tema="zen"] .bLimite{border-radius:6px}
+body[data-tema="sintetizador"] .bLimite,body[data-tema="sintetizador"] .bLimFaixa{box-shadow:0 0 10px #ff2bd666}
+body[data-tema="ferro"] .bLimite,body[data-tema="ferro"] .bLimFaixa{box-shadow:0 0 10px #5ff3ff66,inset 0 0 8px #5ff3ff22}
+body[data-tema="ferro"] .bLimite.livre,body[data-tema="ferro"] .bLimFaixa.livre{box-shadow:0 0 12px #7fe3a5aa,inset 0 0 8px #7fe3a522}
+@media (prefers-reduced-motion:reduce){.bLimite,.bLimite svg .pt,.bLimFaixa,.bLimFaixa svg .pt,.bBtn.bContinuar,.bLimBarra i,#bToast{animation:none!important;transition:none!important}}

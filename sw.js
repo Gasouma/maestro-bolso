@@ -1,5 +1,5 @@
 // Maestro de bolso: busca sempre a versão mais nova e guarda uma cópia para abrir sem internet.
-const CACHE = "bolso-5529fde511";
+const CACHE = "bolso-34df91b8ce";
 const CASCA = ["./", "index.html", "app.css", "app.js", "temas.css", "maestro-temas.js", "maestro-efeitos.js", "efeitos.js", "efeitos.css", "manifest.webmanifest", "icone-192.png", "icone-512.png", "icone-180.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CASCA))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
@@ -16,10 +16,12 @@ self.addEventListener("fetch", e => {
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close();
-  const projeto = e.notification.data?.projeto;
+  const d = e.notification.data || {}, projeto = d.projeto;
+  // "Limite liberado": abre o Maestro de bolso na janela com o botão Continuar (ele copia o texto e abre o chat)
+  const abrir = d.limite ? "./?limite=1" : "./" + (projeto ? "?p=" + encodeURIComponent(projeto) : "");
   e.waitUntil(self.clients.matchAll({type: "window", includeUncontrolled: true}).then(cs => {
     const c = cs[0];
-    if (c) { c.postMessage({projeto}); return c.focus(); }
-    return self.clients.openWindow("./" + (projeto ? "?p=" + encodeURIComponent(projeto) : ""));
+    if (c) { c.postMessage(d.limite ? {limite: true} : {projeto}); return c.focus(); }
+    return self.clients.openWindow(abrir);
   }));
 });

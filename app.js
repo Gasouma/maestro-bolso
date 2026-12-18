@@ -19,6 +19,7 @@ const ICONES = {
   mais: '<path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
   falar: '<path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
   play: '<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>',
+  relogio: '<circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path class="pt" d="M12 13V8.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 13l3 2M9.5 3h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
 };
 const ico = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[n]}</svg>`;
 
@@ -223,7 +224,7 @@ function itemSessao(e, comProjeto, noGrupo) {
   const papel = noGrupo ? "" : ehPrincipal(e) ? "Chat principal" : `Especializado: ${e.chat.frente || "sem frente"}`;
   const sub = [papel, p ? nomeBonito(p.repo) : "", e.onde === "nuvem" ? "nuvem" : e.onde ? "PC" : "", quando(e.atualizado)].filter(Boolean).join(" · ");
   return `<button class="bItem bChat" data-acao="conversa" data-repo="${esc(e.repo)}" data-sessao="${esc(e.sessao)}">
-    <i class="bPonto ${st}"></i><span>${esc(tituloDe(e, "Chat sem título"))}<small class="bSub">${esc(sub)}${e.chat.link ? "" : " · só no PC"}</small></span>
+    <i class="bPonto ${st}"></i><span>${esc(tituloDe(e, "Chat sem título"))}<small class="bSub">${esc(sub)}${e.chat.link ? "" : " · só no PC"}</small>${seloLimite(limDe(e))}</span>
     ${e.marca ? `<em class="bMarcaSessao">${esc(e.marca)}</em>` : ""}</button>`;
 }
 function itemGrupo(g, comProjeto) {
@@ -235,7 +236,7 @@ function itemGrupo(g, comProjeto) {
   return `<div class="bGrupo principal">
     <button class="bChatP" data-acao="conversa" data-repo="${esc(e.repo)}" data-sessao="${esc(e.sessao)}">
       <span class="bChatPTopo"><span class="seloMaestro">Maestro</span><span class="bChatPPapel">Chat principal</span><i class="bPonto ${st}"></i></span>
-      <span class="bChatPTit">${esc(tituloDe(e, "Chat principal"))}</span>
+      <span class="bChatPTit">${esc(tituloDe(e, "Chat principal"))}</span>${seloLimite(limDe(e))}
       <small class="bSub">${esc(sub)}${e.marca ? ` · <b>${esc(e.marca)}</b>` : ""}</small></button>${hist}</div>`;
 }
 
@@ -257,6 +258,7 @@ async function abrirConversa(repo, sessao, todas = false) {
   const irAtual = g && g.atual !== e ? `<button class="btn bBtn sec" data-acao="conversa" data-repo="${esc(repo)}" data-sessao="${esc(g.atual.sessao)}">Ver a sessão atual deste chat</button>` : "";
   abrirModal(`<div class="bConvTopo"><div class="bLinha">${papel}${marca}</div>
       <h2>${esc(tituloDe(e, "Chat sem título"))}</h2><p class="bSub" style="margin:0">${esc(sub)}</p></div>
+    ${limDe(e) ? blocoLimite(limiteItem(repo, e)) : ""}
     ${retorno ? `<details class="bRetorno"><summary>Último retorno ao coordenador</summary><div class="md bTexto">${md(retorno)}</div></details>` : ""}
     <div class="bConvMsgs" id="bConv"><p class="bSub">Lendo a conversa…</p></div>
     <div class="bConvPe">${e.chat.link ? `<a class="btn bBtn" href="${esc(e.chat.link)}" target="_blank" rel="noopener">${ico("abrir")} Abrir no app do Claude</a>`
@@ -305,7 +307,7 @@ function situacao(e) {
   if (e.status === "trabalhando") return {cls: "", txt: "Sem sinal"};
   return {cls: "esp", txt: "Aguardando você"};
 }
-const chip = e => { const s = situacao(e); return `<span class="bChip ${s.cls}"><i></i>${esc(s.txt)}</span>`; };
+const chip = e => { const l = e?.chat?.arquivado ? null : limiteAtivo(e); if (l) return seloLimite(l); const s = situacao(e); return `<span class="bChip ${s.cls}"><i></i>${esc(s.txt)}</span>`; };
 function progresso(etapas) {
   if (!etapas?.length) return "";
   const f = etapas.filter(x => x.status === "feita").length;
@@ -405,12 +407,12 @@ function desenharLista(erro) {
     <p class="bTexto">Você entrou, mas o app <b>Maestro de bolso</b> ainda não foi instalado nos seus repositórios. Sem isso o GitHub não deixa ele ler os projetos.</p>
     <a class="btn bBtn" href="https://github.com/apps/${LOGIN.app}/installations/new">${ico("abrir")} Instalar nos meus repositórios</a>
     <p class="bSub">No GitHub, escolha <b>All repositories</b> e toque em <b>Install</b>. Você volta para cá sozinho.</p></div>` : "";
-  tela.innerHTML = instalar + (erro ? aviso(erro.message, erro.chave) : "") +
+  tela.innerHTML = faixaLimites() + instalar + (erro ? aviso(erro.message, erro.chave) : "") +
     (ordem.length || semInstalacao ? ordem.map(p => `
-    <button class="bCard" data-abrir="${esc(p.repo.full_name)}">
-      <div class="bLinha" style="justify-content:space-between"><h2>${esc(nomeBonito(p.repo))}</h2>${chip(p.estado)}</div>
+    <button class="bCard${limitesDe(p.repo.full_name).length ? " comLimite" : ""}" data-abrir="${esc(p.repo.full_name)}">
+      <div class="bLinha" style="justify-content:space-between"><h2>${esc(nomeBonito(p.repo))}</h2>${limitesDe(p.repo.full_name)[0] ? seloLimite(limitesDe(p.repo.full_name)[0].l) : chip(p.estado)}</div>
       ${progresso(p.estado?.etapas)}
-      <p class="bSub" style="margin:2px 0 0">${p.estado?.pedido ? "Último pedido: " + esc(p.estado.pedido.slice(0, 110)) : "Ainda sem pedidos registrados."}</p>
+      <p class="bSub" style="margin:2px 0 0">${limitesDe(p.repo.full_name)[0] ? "Pedido parado: " + esc((limitesDe(p.repo.full_name)[0].pedido || "sem pedido registrado").slice(0, 110)) + (limitesDe(p.repo.full_name).length > 1 ? ` (+${limitesDe(p.repo.full_name).length - 1} chat${limitesDe(p.repo.full_name).length > 2 ? "s" : ""})` : "") : p.estado?.pedido ? "Último pedido: " + esc(p.estado.pedido.slice(0, 110)) : "Ainda sem pedidos registrados."}</p>
       <p class="bSub" style="margin:4px 0 0">${p.estado ? `Atualizado ${quando(p.estado.atualizado)}, ${ondeTxt(p.estado)}` : `Última mudança ${quando(p.repo.pushed_at)}`}${p.estado?.contexto?.pct >= 75 ? ` · <b class="bQuente">contexto ${p.estado.contexto.pct}%</b>` : ""}</p>
     </button>`).join("") : (carregando ? `<div class="bCard bVazio"><p class="bTexto">Lendo seus projetos…</p></div>` : erro ? "" :
       `<div class="bCard bVazio"><p class="bTexto">Nenhum projeto com o Maestro ainda. Comece um pelo botão Projeto novo.</p></div>`));
@@ -441,6 +443,7 @@ function carregarLista(mostrar = false) {
       guardado("cache", JSON.stringify({usuario, projetos: projetos.map(p => ({repo: {name: p.repo.name, full_name: p.repo.full_name, description: p.repo.description, pushed_at: p.repo.pushed_at, html_url: p.repo.html_url}, estado: p.estado}))}));
       carregando = false;
       if (!aberto) desenharLista();
+      carregarChatsTodos(); verificarLimites(); agendarLimites();
     } catch (e) {
       carregando = false;
       if (e.chave) { guardado("token", null); return telaChave(e.message); }
@@ -562,6 +565,159 @@ function modalCompactar() {
     <button class="btn bBtn sec" data-acao="fechar">Fechar</button>`);
 }
 
+
+// ------------------------------------------------------------------ limite de uso (retomada automática)
+// O hook grava "limite" no estado do chat quando o Claude avisa que o limite de uso acabou; o campo some quando o chat volta a rodar.
+const LIM_TXT = "Continue exatamente de onde você parou";
+const LIM_TIPO = {"5h": "Limite de 5 horas", semanal: "Limite semanal", outro: "Limite de uso"};
+let limModal = false, relogioLim = null, assinaturaLim = "";
+const limiteOk = l => !!(l && l.ate && !isNaN(Date.parse(l.ate)));
+const limiteAtivo = e => limiteOk(e?.limite) ? e.limite : null;
+const limDe = e => e?.chat?.arquivado ? null : limiteAtivo(e);
+const relogioTxt = ms => {
+  const t = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60, d2 = n => String(n).padStart(2, "0");
+  return h ? `${h}:${d2(m)}:${d2(s)}` : `${d2(m)}:${d2(s)}`;
+};
+function voltaEm(ms) {   // "às 21:40", "amanhã às 09:40" ou "sex às 09:40" (hora local do aparelho)
+  const d = new Date(ms), h = new Date(), hm = d.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"});
+  const dia = x => new Date(x.getFullYear(), x.getMonth(), x.getDate());
+  const dif = Math.round((dia(d) - dia(h)) / 864e5);
+  return dif <= 0 ? `às ${hm}` : dif === 1 ? `amanhã às ${hm}` : `${d.toLocaleDateString("pt-BR", {weekday: "short"}).replace(".", "")} às ${hm}`;
+}
+function seloLimite(l) {
+  if (!limiteOk(l)) return "";
+  const ate = Date.parse(l.ate), falta = ate - Date.now(), lib = falta <= 0;
+  return `<span class="bLimite ${lib ? "livre" : "aguarda"}" data-ate="${ate}">${ico("relogio")}<b class="bLimTxt">${lib ? "Limite liberado" : "Aguardando limite"}</b>${lib ? "" : `<time class="bLimRel">${relogioTxt(falta)}</time>`}</span>`;
+}
+function limiteItem(repo, e, l = limDe(e)) {
+  return {repo, sessao: e.sessao, principal: ehPrincipal(e), titulo: tituloDe(e, ehPrincipal(e) ? "Chat principal" : "Chat sem título"), link: e.chat.link || "",
+    l, ate: Date.parse(l.ate), pedido: l.pedido || e.pedido || ""};
+}
+// os chats de um projeto que estão parados no limite (a sessão atual de cada chat), do que volta primeiro ao último
+function limitesDe(full) {
+  const grupos = agruparChats(CHATS[full]?.lista || []).filter(g => !g.atual.chat.arquivado && limDe(g.atual));
+  const itens = grupos.map(g => limiteItem(full, g.atual));
+  const p = projetos.find(x => x.repo.full_name === full), le = limiteAtivo(p?.estado);
+  if (le && !itens.some(i => i.principal && Math.abs(i.ate - Date.parse(le.ate)) < 120e3)) {   // estado do principal, se o chat ainda não carregou
+    const pr = principalDe(CHATS[full]?.lista);
+    itens.push({repo: full, sessao: pr?.sessao || "principal", principal: true, titulo: pr ? tituloDe(pr, "Chat principal") : "Chat principal", link: pr?.chat.link || "",
+      l: le, ate: Date.parse(le.ate), pedido: le.pedido || p.estado.pedido || ""});
+  }
+  return itens.sort((a, b) => a.ate - b.ate);
+}
+const todosLimites = () => projetos.filter(p => p.repo.name !== ENTRADA).flatMap(p => limitesDe(p.repo.full_name)).sort((a, b) => a.ate - b.ate);
+
+// bloco de um chat parado: selo com relógio, barra de espera, pedido e, liberado, o botão grande Continuar
+function blocoLimite(it, comProjeto = false) {
+  const agora = Date.now(), lib = it.ate <= agora, p = comProjeto && projetos.find(x => x.repo.full_name === it.repo);
+  const desde = Date.parse(it.l.desde), pct = lib ? 100 : desde && it.ate > desde ? Math.max(2, Math.min(100, 100 * (agora - desde) / (it.ate - desde))) : 0;
+  const barra = `<div class="bBarra bLimBarra" data-desde="${desde || ""}" data-ate="${it.ate}" style="--p:${pct.toFixed(1)}%"><i></i></div>`;
+  return `<div class="bLimItem ${lib ? "livre" : "aguarda"}">
+    <div class="bLinha" style="justify-content:space-between"><b class="bLimTit">${esc(it.titulo)}</b>${seloLimite(it.l)}</div>
+    ${p ? `<p class="bSub" style="margin:2px 0 0">${esc(nomeBonito(p.repo))}</p>` : ""}${barra}
+    ${it.pedido ? `<p class="bSub" style="margin:0 0 4px">Pedido parado: ${esc(it.pedido.slice(0, 300))}</p>` : ""}
+    <p class="bSub" style="margin:0">${esc(LIM_TIPO[it.l.tipo] || LIM_TIPO.outro)} · ${lib ? "já liberado" : "volta " + esc(voltaEm(it.ate))}</p>
+    ${lib ? (it.link ? `<a class="btn bBtn bContinuar" data-acao="continuar" href="${esc(it.link)}" target="_blank" rel="noopener">${ico("play")} Continuar</a>
+        <p class="bSub bContNota">Abre o chat e copia “${LIM_TXT}”: é só colar e enviar.</p>`
+      : `<p class="bSub bContNota">Este chat está só no PC: o Maestro do PC o continua sozinho.</p>`) : ""}</div>`;
+}
+function cartaoLimite(full) {
+  const its = limitesDe(full);
+  if (!its.length) return "";
+  return `<div class="bCard bLimCard ${its.some(i => i.ate <= Date.now()) ? "livre" : "aguarda"}"><h3>Limite de uso</h3>${its.map(i => blocoLimite(i)).join("")}</div>`;
+}
+// uma linha no topo das listas: "N chats aguardando limite · o primeiro volta às HH:MM"
+function faixaLimites() {
+  const its = todosLimites(), agora = Date.now(), esp = its.filter(i => i.ate > agora), lib = its.length - esp.length;
+  if (!its.length) return "";
+  const pl = (n, a, b) => `${n} ${n > 1 ? b : a}`;
+  const linhas = [];
+  if (esp.length) linhas.push(`${pl(esp.length, "chat aguardando", "chats aguardando")} limite · o primeiro volta ${voltaEm(esp[0].ate)}`);
+  if (lib) linhas.push(`${pl(lib, "chat com o limite liberado", "chats com o limite liberado")} · toque para continuar`);
+  return `<button class="bLimFaixa ${lib ? "livre" : "aguarda"}" data-acao="limites">${ico("relogio")}<span>${linhas.map(esc).join("<br>")}</span></button>`;
+}
+function modalLimites() {
+  const its = todosLimites().sort((a, b) => ((a.ate > Date.now()) - (b.ate > Date.now())) || a.ate - b.ate);
+  abrirModal(`<h2>Limite de uso</h2>
+    ${its.length ? `<p class="bSub">Estes chats pararam porque o limite de uso do Claude acabou. Quando libera, toque em Continuar: o chat abre e o texto “${LIM_TXT}” já fica copiado.</p>
+      ${its.map(i => blocoLimite(i, true)).join("")}` : `<p class="bTexto">Nenhum chat aguardando limite agora.</p>`}
+    <button class="btn bBtn sec" data-acao="fechar">Fechar</button>`);
+  limModal = true;
+}
+async function copiar(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch {}
+  try {   // WebView sem a API de área de transferência
+    const a = document.createElement("textarea"); a.value = t; a.style.cssText = "position:fixed;opacity:0"; document.body.append(a); a.select();
+    const ok = document.execCommand("copy"); a.remove(); return ok;
+  } catch { return false; }
+}
+let tostar = null;
+function toast(txt) {
+  let el = $("#bToast");
+  if (!el) { el = document.createElement("div"); el.id = "bToast"; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite"); document.body.append(el); }
+  el.textContent = txt; el.classList.add("on"); clearTimeout(tostar); tostar = setTimeout(() => el.classList.remove("on"), 4500);
+}
+
+// relógio: a cada segundo atualiza os selos e as barras; quando um vira "liberado", avisa e redesenha uma vez
+function tiqueLimites() {
+  const agora = Date.now();
+  let virou = false;
+  document.querySelectorAll(".bLimite.aguarda[data-ate]").forEach(el => {
+    const falta = +el.dataset.ate - agora;
+    if (falta > 0) { const t = el.querySelector(".bLimRel"); if (t) t.textContent = relogioTxt(falta); return; }
+    el.classList.replace("aguarda", "livre"); el.querySelector(".bLimTxt").textContent = "Limite liberado"; el.querySelector(".bLimRel")?.remove(); virou = true;
+  });
+  document.querySelectorAll(".bLimBarra[data-desde]").forEach(el => {
+    const d = +el.dataset.desde, a = +el.dataset.ate;
+    if (d && a > d) el.style.setProperty("--p", Math.max(2, Math.min(100, 100 * (agora - d) / (a - d))).toFixed(1) + "%");
+  });
+  if (virou) limiteVirou();
+}
+setInterval(tiqueLimites, 1000);
+function redesenhar() {
+  if (!guardado("token")) return;
+  assinaturaLim = todosLimites().map(i => `${i.repo}|${i.sessao}|${i.ate}`).join(",");
+  if (aberto && detalhe) desenharProjeto(); else if (!aberto) desenharLista();
+  if (!$("#bGaveta").hidden) desenharMenu();
+  if (modal.querySelector(".bLimItem")) { if (limModal) modalLimites(); else if (convAberta) abrirConversa(convAberta.repo, convAberta.sessao); }
+}
+function limiteVirou() { verificarLimites(); redesenhar(); agendarLimites(); }
+// em primeiro plano, um setTimeout para o instante em que o próximo limite libera (em segundo plano vale a checagem periódica de `agendar`)
+function agendarLimites() {
+  clearTimeout(relogioLim);
+  const agora = Date.now(), prox = todosLimites().map(i => i.ate).filter(t => t > agora)[0];
+  if (prox) relogioLim = setTimeout(limiteVirou, Math.min(prox - agora + 400, 2 ** 31 - 1));
+}
+async function carregarChatsTodos() {
+  if (!guardado("token")) return;
+  await Promise.all(projetos.filter(p => p.repo.name !== ENTRADA).map(p => chatsDe(p.repo.full_name).catch(() => [])));
+  const ass = todosLimites().map(i => `${i.repo}|${i.sessao}|${i.ate}`).join(",");
+  if (ass !== assinaturaLim) redesenhar();
+  agendarLimites();
+}
+// notificação "Limite liberado": uma vez por sessão + horário de liberação (guardado no aparelho)
+const chaveLim = i => `${i.repo}|${i.sessao}|${i.ate}`;
+let verificando = null;
+function verificarLimites() {
+  return verificando ||= conferirLimites().finally(() => { verificando = null; });
+}
+async function conferirLimites() {
+  try {
+    const cands = projetos.filter(p => p.repo.name !== ENTRADA && (p.estado?.limite || (CHATS[p.repo.full_name]?.lista || []).some(e => e.limite)));
+    await Promise.all(cands.map(p => chatsDe(p.repo.full_name).catch(() => [])));
+    const agora = Date.now(), ja = new Set(JSON.parse(guardado("limAvisados") || "[]"));
+    const novos = todosLimites().filter(i => i.ate <= agora && agora - i.ate < 2 * 3600e3 && !ja.has(chaveLim(i)));
+    if (!novos.length || guardado("avisos") !== "sim") return;
+    guardado("limAvisados", JSON.stringify([...ja, ...novos.map(chaveLim)].slice(-80)));
+    const um = novos.length === 1 ? novos[0] : null, pr = um && projetos.find(x => x.repo.full_name === um.repo);
+    const opc = {body: um ? `${pr ? nomeBonito(pr.repo) + " · " : ""}${um.titulo}${um.pedido ? "\nPedido: " + um.pedido.slice(0, 110) : ""}`
+        : `${novos.length} chats prontos para continuar: ${[...new Set(novos.map(i => { const q = projetos.find(x => x.repo.full_name === i.repo); return q ? nomeBonito(q.repo) : i.repo; }))].join(", ")}`,
+      tag: "limite-liberado", icon: "icone-192.png", badge: "icone-192.png", data: {limite: true, projeto: um?.repo || "", sessao: um?.sessao || ""}};
+    const T = "Limite liberado: toque para continuar";
+    (navigator.serviceWorker?.ready || Promise.reject()).then(r => r.showNotification(T, opc)).catch(() => { try { new Notification(T, opc); } catch {} });
+  } catch (e) { console.warn("limites", e); }
+}
+
 // ------------------------------------------------------------------ notificações de respostas
 const ultimoStatus = {};
 function vigiarRespostas(full, e) {
@@ -605,6 +761,7 @@ function desenharProjeto() {
     <button class="btn bBtn sec" data-acao="pedir">${ico("falar")} Pedir algo a este projeto</button>
     ${escopo && !etapas.some(x => x.status === "feita") ? `<a class="btn bBtn sec" href="${linkClaude(full, "Execute o plano")}" target="_blank" rel="noopener">${ico("play")} Executar o plano</a>` : ""}
   </div>
+  ${cartaoLimite(full)}
   ${termometro(e, full)}
   ${cartaoTokens(e)}
   ${grupos.length ? `<div class="bCard bChats"><h3>Chats do projeto</h3>${grupos.map(g => itemGrupo(g, false)).join("")}</div>` : ""}
@@ -618,7 +775,7 @@ function desenharProjeto() {
     `<ul class="bLista bTexto">${commits.map(c => `<li>${esc(c.commit.message.split("\n")[0])} <span class="bSub">· ${quando(c.commit.author.date)}</span></li>`).join("")}</ul>` : `<p class="bSub">Sem commits.</p>`}
     <a class="btn bBtn sec" href="${esc(p.repo.html_url || "https://github.com/" + full)}" target="_blank" rel="noopener">Ver no GitHub</a></div>`;
   // só redesenha se algo mudou (não interrompe os efeitos nem fecha o que estava aberto)
-  const semDe = h => h.replace(/ data-de="\d+"/g, "").replace(/--de:[\d.]+%/g, "");
+  const semDe = h => h.replace(/ data-de="\d+"/g, "").replace(/--de:[\d.]+%/g, "").replace(/--p:[\d.]+%/g, "").replace(/<time class="bLimRel">[^<]*<\/time>/g, "");
   if (semDe(html) !== semDe(ultimoHtml) || !tela.querySelector(".bVoltar")) { ultimoHtml = html; trocarHtml(tela, html); }
   contarPct(tela);
   efeitosContexto(full, e?.contexto, tela.querySelector(".bTermo"));
@@ -648,10 +805,11 @@ function efeitosContexto(chave, c, el) {
 // ------------------------------------------------------------------ janelas (pedir, projeto novo, temas)
 function abrirModal(html, cls = "") {
   if (cls !== "bConv") convAberta = null;
+  limModal = false;
   modal.innerHTML = `<div class="bModal" data-acao="fechar"><div class="bCard ${cls}" role="dialog" aria-modal="true">${html}</div></div>`;
   modal.querySelector("input,textarea")?.focus();
 }
-const fecharModal = () => { modal.innerHTML = ""; convAberta = null; };
+const fecharModal = () => { modal.innerHTML = ""; convAberta = null; limModal = false; };
 
 function botaoPrincipal(full, chats) {
   if (chats === null) return `<button class="btn bBtn" disabled>${ico("abrir")} Procurando o chat principal…</button>`;
@@ -725,6 +883,7 @@ function desenharMenu() {
       <button class="bIb bMenuFecha" data-acao="fecharMenu" aria-label="Fechar o menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
     ${usuario ? `<p class="bSub bConta">Conectado como <b>${esc(usuario)}</b></p>` : ""}
     ${logado ? `<div class="bAbas" role="tablist"><button role="tab" aria-selected="${abaMenu === "projetos"}" class="${abaMenu === "projetos" ? "on" : ""}" data-acao="abaProjetos">Projetos</button><button role="tab" aria-selected="${abaMenu === "chats"}" class="${abaMenu === "chats" ? "on" : ""}" data-acao="abaChats">Chats</button><button role="tab" aria-selected="${abaMenu === "tokens"}" class="${abaMenu === "tokens" ? "on" : ""}" data-acao="abaTokens">Tokens</button></div>` : ""}
+    ${logado && abaMenu !== "tokens" ? faixaLimites() : ""}
     ${logado && abaMenu === "tokens" ? menuTokens() : ""}
     ${logado && abaMenu === "chats" ? menuChats() : ""}
     ${logado && abaMenu === "projetos" ? `<h3>Projetos</h3>
@@ -793,6 +952,7 @@ function agendar() {
       if (e) vigiarRespostas(full, e);
       if (aberto === full && (e || chats)) { if (e) detalhe.p.estado = e; if (chats) detalhe.chats = chats; desenharProjeto(); }
     } else await carregarLista();
+    verificarLimites(); agendarLimites();
     agendar();
   }, document.hidden ? 60000 : trab ? 8000 : 30000);
 }
@@ -820,6 +980,8 @@ document.addEventListener("click", ev => {
     conversa: () => abrirConversa(alvo.dataset.repo, alvo.dataset.sessao),
     convTodas: () => abrirConversa(alvo.dataset.repo, alvo.dataset.sessao, true),
     compactar: modalCompactar,
+    limites: modalLimites,
+    continuar: () => { copiar(LIM_TXT).then(ok => toast(ok ? "Copiado: é só colar no chat e enviar." : "Não deu para copiar. Escreva no chat: " + LIM_TXT)); if (modal.firstChild) setTimeout(fecharModal, 400); },
     copiarCompact: () => navigator.clipboard?.writeText("/compact").then(() => { alvo.textContent = "Copiado!"; }),
     avisos: ligarAvisos,
     desligarAvisos: () => { guardado("avisos", null); modalTemas(); },
@@ -846,7 +1008,11 @@ try { const c = JSON.parse(guardado("cache") || "null"); if (c) { usuario = c.us
 usuario ||= guardado("usuario") || "";
 aplicarTema(guardado("tema") || "steampunk");
 const pelaNotificacao = new URLSearchParams(location.search).get("p");
-navigator.serviceWorker?.addEventListener("message", m => { if (m.data?.projeto) abrirProjeto(m.data.projeto).then(agendar); });
+const pelosLimites = new URLSearchParams(location.search).get("limite");
+navigator.serviceWorker?.addEventListener("message", m => {
+  if (m.data?.limite) carregarChatsTodos().then(modalLimites);
+  else if (m.data?.projeto) abrirProjeto(m.data.projeto).then(agendar);
+});
 concluirLogin().then(voltou => {
   if (voltou) return;
   if (!guardado("token")) telaChave();
@@ -859,6 +1025,7 @@ concluirLogin().then(voltou => {
     const jaNoCache = !pelaNotificacao && padrao();
     if (jaNoCache) abrirProjeto(jaNoCache);
     carregarLista().then(() => {
+      if (pelosLimites) { history.replaceState(null, "", location.pathname); return carregarChatsTodos().then(modalLimites); }
       if (pelaNotificacao) { history.replaceState(null, "", location.pathname); return abrirProjeto(pelaNotificacao); }
       if (!jaNoCache && !aberto && padrao()) return abrirProjeto(padrao());
     }).then(agendar);
