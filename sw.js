@@ -8,8 +8,9 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin) return;
-  // rede primeiro (sempre a versão mais nova); sem internet, a cópia guardada
-  e.respondWith(fetch(e.request).then(r => {
+  // rede primeiro (sempre a versão mais nova); sem internet, a cópia guardada.
+  // "no-cache": confere com o servidor em vez de usar a cópia de até 10 min que o GitHub Pages deixa no navegador
+  e.respondWith(fetch(u.href, {cache: "no-cache", credentials: "same-origin"}).then(r => {
     if (r.ok) { const c = r.clone(); caches.open(CACHE).then(k => k.put(e.request, c)); }
     return r;
   }).catch(() => caches.match(e.request, {ignoreSearch: true})));
