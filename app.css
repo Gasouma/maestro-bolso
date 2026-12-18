@@ -51,7 +51,7 @@ textarea.bCampo{min-height:92px;resize:vertical}
 .bRoda .astro .orbe{animation-duration:30s}
 .bRoda .astro .estrelaAstro{animation-duration:40s}
 /* roda redesenhada: continua do mesmo ponto (ver trocarHtml) */
-.bRoda.seguir *{animation-delay:var(--desde)!important}
+.bRoda.seguir .astro [class]{animation-delay:var(--desde)!important}
 .bVoltar{display:inline-flex;align-items:center;gap:6px;background:none;border:0;color:var(--latao2);font:inherit;padding:6px 0;cursor:pointer}
 .bAviso{border-color:var(--cobre)}
 .bTemas{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
@@ -308,3 +308,20 @@ body[data-tema="ferro"] .bLimite,body[data-tema="ferro"] .bLimFaixa{box-shadow:0
 body[data-tema="ferro"] .bLimite.livre,body[data-tema="ferro"] .bLimFaixa.livre{box-shadow:0 0 12px #7fe3a5aa,inset 0 0 8px #7fe3a522}
 /* tema-ferro:fim */
 @media (prefers-reduced-motion:reduce){.bLimite,.bLimite svg .pt,.bLimFaixa,.bLimFaixa svg .pt,.bBtn.bContinuar,.bLimBarra i,#bToast{animation:none!important;transition:none!important}}
+/* a roda continua girando mesmo com "reduzir animações" (a economia de energia do Android liga isso sozinha):
+   o giro é lento e é o sinal de que o Maestro está vivo; os efeitos de alerta continuam desligados */
+@media (prefers-reduced-motion:reduce){
+  .bRoda .astro .engGira{animation:gira 36s linear infinite!important}
+  .bRoda .astro .orbe{animation:gira 30s linear infinite!important}
+  .bRoda .astro .estrelaAstro{animation:gira 40s linear infinite!important}
+  .bRoda .astro .sonarVarre{animation:gira 4s linear infinite!important}
+  .bRoda .astro .vinilBrilho{animation:gira 14s linear infinite!important}
+  .bRoda .astro .hudGira{animation:gira 40s linear infinite!important}
+  .bRoda .astro .hudGiraV{animation:giraVolta 18s linear infinite!important}
+  .bRoda .astro .reatorBobinas{animation:gira 30s linear infinite!important}
+  .bRoda .astro .engP{animation:gira 3.2s linear infinite!important}
+  .bRoda .astro .engN{animation:gira 3.2s linear infinite reverse!important}
+  .bRoda .astro .girador{animation:gira 1.1s linear infinite!important}
+  .bRoda .astro .notaDisco{animation:gira 6s linear infinite!important}
+  .bRoda .astro .astGira{animation:gira 2s linear infinite!important}
+}
