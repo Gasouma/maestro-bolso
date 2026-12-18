@@ -1538,3 +1538,121 @@ body[data-tema="zen"] .astro .arco{stroke-width:4}
 #configCorpo a{color:var(--latao1);text-underline-offset:2px}
 #configCorpo a:hover{color:var(--brilho)}
 #configCorpo .pulsoSec{animation:pulsoSec 1s ease-out;border-radius:10px}
+/* tema-ferro:inicio */
+/* ===================================================================== tema HOMEM DE FERRO (exclusivo do dono; fora da versão dos amigos)
+   Inspirado, sem logotipos nem artes oficiais: armadura em vermelho metálico e dourado, HUD ciano translúcido e reator arc. */
+body[data-tema="ferro"]{
+  --latao1:#ffe7a3;--latao2:#f2c14e;--latao3:#c8902a;--latao4:#6b4512;--cobre:#e0342f;
+  --metal:linear-gradient(180deg,#f06a5e 0%,#c4161c 34%,#8c0d12 62%,#cf342c 100%);
+  --metalBorda:linear-gradient(145deg,#ffe7a3,#d9a53a 20%,#7a1015 46%,#c4161c 60%,#e0b24a 78%,#6b4512);
+  --metalForte:linear-gradient(145deg,#ff9a8a,#c4161c 28%,#6e0a0e 54%,#f2c14e 80%,#8c5a12);
+  --rebite:radial-gradient(circle at 42% 38%,#f2feff 0 1px,#5ff3ff 1.8px,#0e7f99 3.2px,#04202a 4.3px,transparent 4.9px);
+  --texto:#e6f6ff;--texto2:#c6e4f0;--fraco:#8fb6c6;--fraco2:#628899;--ambar:#5ff3ff;--brilho:#5ff3ff;--vidro:#060b12;
+  --placaTxt:#fff1c6;--linhaCor:#1d4a5c;--poco:#03070c;--sup1:#0a121c;--sup2:#122030;--borda:#4a0a0e;--anel:#8c0d12;--anel2:#f2c14e;
+  --fundoApp:#05080d;--cartao:#0b1420;--cartaoAberto:#0f1b2a;--cartaoFoco:#142740;--painelBg:#060c14;--fosforo:#5ff3ff;--termBg:#03070c;
+  --orbe1:#ffffff;--orbe2:#bff9ff;--orbe3:#2ad4ff;--orbe4:#04465a;--disco1:#0a1622;--disco2:#04080e;
+  --cabBg:linear-gradient(180deg,#3a0a0e,#1c0507);--bolhaU:linear-gradient(180deg,#4a0c12,#2a0609);--topoBg:linear-gradient(180deg,#9a1016,#560609 55%,#1c0306);
+  --trilhoBg:radial-gradient(circle,#bff9ff 0 1.2px,#2ad4ff 2px,transparent 2.8px) 0 50%/14px 14px repeat-x,linear-gradient(180deg,#ffe7a3,#c8902a 45%,#6b4512);
+  --centroBg:radial-gradient(ellipse at 50% 0,#2ad4ff14,transparent 55%),radial-gradient(ellipse at 50% 50%,transparent 45%,#000b 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66v34' fill='none' stroke='%235ff3ff' stroke-opacity='.07'/%3E%3C/svg%3E"),
+    linear-gradient(180deg,#0a1420,#05080d);
+  --ladoBg:linear-gradient(180deg,#0000,#0008),repeating-linear-gradient(135deg,#0c1118 0 3px,#10161f 3px 6px),#0b0f16;
+  --papel:#0c1a28;--papel2:#08121d;--tinta:#e2f4ff;
+}
+body[data-tema="ferro"] .placa{text-shadow:0 1px 0 #3a0004,0 0 6px #ff4a3d55;box-shadow:inset 0 1px 0 #ffb4a6,inset 0 -1px 0 #4a0508,0 2px 3px #000b,0 0 0 1px #f2c14e99}
+body[data-tema="ferro"] .placa::before,body[data-tema="ferro"] .placa::after{background:radial-gradient(circle,#ffffff 0 20%,#5ff3ff 45%,#0e7f99 80%);box-shadow:0 0 5px #5ff3ff}
+body[data-tema="ferro"] .btn{text-shadow:0 1px 0 #3a0004;box-shadow:inset 0 1px 0 #ffb4a6,inset 0 -2px 0 #4a0508,0 2px 0 #6b4512,0 3px 6px #0009}
+body[data-tema="ferro"] .btn::after{background:linear-gradient(100deg,transparent,#bff9ffaa,transparent)}
+body[data-tema="ferro"] .marca svg{color:#5ff3ff;filter:drop-shadow(0 0 5px #5ff3ff);animation:ferroPulso 2.6s ease-in-out infinite}
+@keyframes ferroPulso{50%{filter:drop-shadow(0 0 12px #5ff3ff) brightness(1.25)}}
+body[data-tema="ferro"] .apelido{border-bottom:1px dotted #5ff3ff88;cursor:help}
+body[data-tema="ferro"] .m.u .bolha{border-color:#c8902a}
+body[data-tema="ferro"] .m.a .bolha{border-color:#1f6f86;box-shadow:inset 0 0 0 1px #5ff3ff14,inset 0 0 26px #2ad4ff18,0 0 14px #2ad4ff14,0 4px 12px #000a}
+body[data-tema="ferro"] .m.a .bolha::before{content:"";position:absolute;left:-1px;top:-1px;width:14px;height:14px;border-left:2px solid #5ff3ff;border-top:2px solid #5ff3ff;border-radius:3px 0 0 0;opacity:.8;pointer-events:none}
+body[data-tema="ferro"] .m.a .md h3{color:#f2c14e;border-color:#1f4a5c}
+body[data-tema="ferro"] .m.a .md code{color:#9ff4ff;background:#2ad4ff14}
+body[data-tema="ferro"] .m.a .md th{background:#3a0a0e;color:#ffe7a3;border-color:#5a1a1e}
+body[data-tema="ferro"] .m.a .md td{border-color:#1d3a4a}
+body[data-tema="ferro"] .m.a .md a{color:#5ff3ff}
+body[data-tema="ferro"] .mostrador.quente{background:radial-gradient(circle at 50% 40%,#5a0a0e,#1a0204);border-color:#ff4a3d;color:#ffe2dc;text-shadow:0 0 6px #ff4a3d}
+body[data-tema="ferro"] .mostrador.quente::before,body[data-tema="ferro"] .mostrador.quente::after{background:radial-gradient(circle,#bff9ffcc,#5ff3ff00 70%)}
+body[data-tema="ferro"] #compactar2.quente,body[data-tema="ferro"] .btn.quente{background:radial-gradient(circle at 35% 28%,#ffffff,#9ff4ff 30%,#1aa8cc 62%,#0b3a4a 92%);color:#03151d;text-shadow:none;border-color:#0b3a4a}
+body[data-tema="ferro"] .usoIco{animation:usoPulsa 1.4s ease-in-out infinite}
+/* termômetro: célula de energia com segmentos ciano e um mini reator arc no lugar do bulbo */
+body[data-tema="ferro"] .tubo{width:16px;border:1px solid #f2c14e88;border-top:none;border-radius:0 0 3px 3px;background:repeating-linear-gradient(0deg,#0a1a24 0 5px,#03070c 5px 7px);box-shadow:inset 0 0 8px #000,0 0 10px #2ad4ff22}
+body[data-tema="ferro"] .tubo .nivel{left:2px;right:2px;border-radius:1px;background:repeating-linear-gradient(0deg,transparent 0 5px,#03070ccc 5px 7px),linear-gradient(to top,#0e7f99,#2ad4ff 55%,#d8fcff);box-shadow:0 0 12px #2ad4ffaa}
+body[data-tema="ferro"] .tubo .nivel::before{display:none}
+body:has(.bulbo.quente)[data-tema="ferro"] .tubo .nivel{background:repeating-linear-gradient(0deg,transparent 0 5px,#03070ccc 5px 7px),linear-gradient(to top,#8c0d12,#ff4a3d 60%,#ffd27a);box-shadow:0 0 14px #ff4a3dcc;animation:ferroCarga .5s steps(2) infinite}
+@keyframes ferroCarga{50%{filter:brightness(1.4)}}
+body[data-tema="ferro"] .escala span{color:#7fdcef}
+body[data-tema="ferro"] .escala span::before{background:#7fdcef}
+body[data-tema="ferro"] .bulbo{background:radial-gradient(circle,#ffffff 0 16%,#d8fcff 24%,#2ad4ff 38%,#0b3a4a 52%,#061019 56% 64%,#2ad4ff 66% 71%,#061019 74%);
+  box-shadow:0 0 0 2px #f2c14e,0 0 0 3px #3a0a0e,0 0 16px #2ad4ffaa;animation:ferroBulbo 2.6s ease-in-out infinite}
+@keyframes ferroBulbo{50%{box-shadow:0 0 0 2px #f2c14e,0 0 0 3px #3a0a0e,0 0 26px 6px #5ff3ffcc;filter:brightness(1.15)}}
+body[data-tema="ferro"] .bulbo.vazio{background:radial-gradient(circle,#55646e 0 18%,#24323c 40%,#0b1218 56% 64%,#2a3a44 66% 71%,#0b1218 74%);box-shadow:0 0 0 2px #6b4512,0 0 0 3px #000;animation:none}
+body[data-tema="ferro"] .bulbo.quente{background:radial-gradient(circle,#ffffff 0 14%,#ffc0b0 24%,#ff4a3d 40%,#5a0a0e 54%,#1a0204 56% 64%,#ff4a3d 66% 71%,#1a0204 74%);animation:ferroFalha .8s steps(2) infinite}
+@keyframes ferroFalha{0%{box-shadow:0 0 0 2px #f2c14e,0 0 0 3px #3a0a0e,0 0 24px 4px #ff4a3dcc}50%{box-shadow:0 0 0 2px #ff4a3d,0 0 0 3px #3a0a0e,0 0 8px #ff4a3d66;filter:brightness(.7)}}
+body.ativo[data-tema="ferro"] .bulbo:not(.vazio):not(.quente){animation-duration:1.3s}
+body[data-tema="ferro"] .termometro.aliviando{animation:ferroTermoAlivio 1.8s ease-out}
+@keyframes ferroTermoAlivio{0%{filter:hue-rotate(-160deg) brightness(1.3)}40%{filter:brightness(1.6) drop-shadow(0 0 12px #5ff3ff)}100%{filter:none}}
+/* visor do topo: HUD */
+.tRespira{animation-name:ferroRespira;animation-direction:alternate;animation-timing-function:ease-in-out!important}
+@keyframes ferroRespira{from{opacity:.45;transform:scale(.88)}to{opacity:1;transform:scale(1.06)}}
+.tVarre{transform-box:view-box!important;animation-name:ferroVarre}
+@keyframes ferroVarre{from{transform:translateX(-4px)}to{transform:translateX(262px)}}
+.alertaHud{display:none}
+body:has(.painel.critico)[data-tema="ferro"] .alertaHud{display:inline;animation:ferroAlertaTela 1s steps(1) infinite}
+@keyframes ferroAlertaTela{50%{opacity:.35}}
+@keyframes ferroAviso{50%{border-color:#ff4a3d55;box-shadow:0 0 6px #ff4a3d44,inset 0 0 6px #ff4a3d22}}
+body:has(.painel.critico)[data-tema="ferro"] .tela{--vel:.3;box-shadow:0 0 0 1px #000,0 0 22px 4px #ff4a3daa,inset 0 0 14px #000}
+/* roda de agentes: HUD, reator arc no centro e repulsores de quem trabalha */
+.astro .hudGira{transform-origin:150px 150px;animation:gira 40s linear infinite}
+.astro .hudGiraV{transform-origin:150px 150px;animation:giraVolta 18s linear infinite}
+.astro .reatorBobinas{transform-origin:150px 150px;animation:gira 30s linear infinite}
+.astro .reatorHalo{transform-origin:150px 150px;animation:ferroHalo 2.6s ease-in-out infinite}
+.astro .reatorHalo.vivo{animation-duration:1.1s}
+@keyframes ferroHalo{50%{transform:scale(1.12);opacity:.85}}
+.astro .reatorNucleo{transform-origin:150px 150px;animation:ferroNucleo 2.6s ease-in-out infinite}
+@keyframes ferroNucleo{50%{opacity:.7}}
+.astro .repulsorOnda{animation:ferroOnda 1.4s ease-out infinite}
+@keyframes ferroOnda{0%{transform:scale(1);opacity:.9}100%{transform:scale(2.6);opacity:0}}
+body[data-tema="ferro"] .astro .arco{filter:drop-shadow(0 0 3px currentColor)}
+/* sobrecarga (≥ 90%): alerta de HUD na área das mensagens */
+.hudVinheta{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,#ff1a1a40 80%,#ff1a1a88 100%);animation:alertaPulso 1.2s ease-in-out infinite}
+.hudGrade{position:absolute;inset:0;opacity:.5;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66v34' fill='none' stroke='%23ff4a3d' stroke-opacity='.18'/%3E%3C/svg%3E");
+  -webkit-mask:radial-gradient(ellipse at center,transparent 35%,#000 90%);mask:radial-gradient(ellipse at center,transparent 35%,#000 90%)}
+.hudVarre{position:absolute;left:0;right:0;height:3px;top:0;background:linear-gradient(90deg,transparent,#ff6a5a,transparent);box-shadow:0 0 14px #ff4a3d;animation:ferroVarreV 2.4s linear infinite}
+@keyframes ferroVarreV{from{top:0}to{top:100%}}
+.hudCanto{position:absolute;width:44px;height:44px;border:3px solid #ff4a3d;filter:drop-shadow(0 0 6px #ff4a3d);animation:ferroCanto 1.2s ease-in-out infinite}
+.hudCanto.a{left:10px;top:10px;border-right:none;border-bottom:none}.hudCanto.b{right:10px;top:10px;border-left:none;border-bottom:none}
+.hudCanto.c{left:10px;bottom:10px;border-right:none;border-top:none}.hudCanto.d{right:10px;bottom:10px;border-left:none;border-top:none}
+@keyframes ferroCanto{50%{transform:scale(.88);opacity:.55}}
+.hudAlvo{position:absolute;width:30px;height:30px;margin:-15px;border:1.5px solid #ffb0a0;border-radius:50%;opacity:0;animation:ferroAlvo 3s ease-out infinite}
+.hudAlvo::before,.hudAlvo::after{content:"";position:absolute;background:#ffb0a0}
+.hudAlvo::before{left:50%;top:-6px;bottom:-6px;width:1px}.hudAlvo::after{top:50%;left:-6px;right:-6px;height:1px}
+@keyframes ferroAlvo{0%{opacity:0;transform:scale(2.2) rotate(45deg)}20%{opacity:.9;transform:scale(1) rotate(0)}60%{opacity:.6}100%{opacity:0}}
+.hudAviso{position:absolute;left:50%;top:18%;translate:-50% 0;display:flex;flex-direction:column;align-items:center;gap:2px;max-width:calc(100% - 40px);padding:8px 18px;text-align:center;
+  background:#1a0204d9;border:1px solid #ff4a3d;border-radius:4px;box-shadow:0 0 18px #ff4a3d88,inset 0 0 14px #ff4a3d33;font-family:var(--placa);text-transform:uppercase;animation:ferroAviso 1.2s steps(1) infinite}
+.hudAviso b{font-size:16px;letter-spacing:.14em;color:#ff6a5a;text-shadow:0 0 8px #ff4a3d}
+.hudAviso span{font-size:11px;letter-spacing:.1em;color:#ffd2c8}
+/* alívio (Desviar energia): o reator estabiliza */
+body[data-tema="ferro"] .alivioChat,.tema-ferro{--al:#5ff3ff}
+.alHud{position:absolute;left:50%;top:45%;width:240px;height:240px;margin:-120px;border-radius:50%;border:1px dashed #5ff3ff88;opacity:0;animation:ferroHud 2.6s .2s ease-out forwards}
+@keyframes ferroHud{0%{opacity:0;transform:scale(.4) rotate(0)}25%{opacity:.9}100%{opacity:0;transform:scale(1.35) rotate(120deg)}}
+.alReator{width:136px;height:136px;filter:drop-shadow(0 6px 14px #000c) drop-shadow(0 0 16px #ff4a3d88);animation:alMano 3.1s ease-out forwards,ferroReatorBrilho 1.6s .3s ease-in-out forwards}
+@keyframes ferroReatorBrilho{to{filter:drop-shadow(0 6px 14px #000c) drop-shadow(0 0 22px #5ff3ffcc)}}
+.alBobina{fill:#3a0a0e;stroke:#ff4a3d;stroke-width:.8;animation:ferroBobina .35s ease-out both}
+@keyframes ferroBobina{from{fill:#3a0a0e;stroke:#ff4a3d}to{fill:#2ad4ff;stroke:#d8fcff}}
+.alNucleo{transform-origin:60px 60px;animation:ferroNucleoAl 1.5s .2s ease-in-out both}
+@keyframes ferroNucleoAl{0%{filter:hue-rotate(160deg) brightness(.6)}12%{filter:hue-rotate(160deg) brightness(1.3)}24%{filter:hue-rotate(160deg) brightness(.5)}60%{filter:none;transform:scale(1.15)}100%{filter:none;transform:scale(1)}}
+.alPot{position:absolute;left:50%;top:calc(45% - 98px);translate:-50% 0;z-index:3;font:700 14px var(--num);letter-spacing:2px;color:#ff6a5a;text-shadow:0 0 10px #ff4a3d;padding:2px 10px;border:1px solid #ff4a3d88;border-radius:3px;background:#1a0204cc;opacity:0;animation:alMano 3.1s ease-out forwards}
+.alPot.ok{color:#9ff4ff;border-color:#5ff3ff88;background:#03151dcc;text-shadow:0 0 10px #2ad4ff}
+.alFaixa{position:absolute;left:50%;top:45%;width:3px;height:90px;margin-left:-1.5px;transform-origin:50% 0;rotate:var(--a);background:linear-gradient(#bff9ff,transparent);opacity:0;animation:ferroFaixa .9s ease-out forwards}
+@keyframes ferroFaixa{0%{opacity:0;transform:translateY(40px) scaleY(.2)}30%{opacity:.9}100%{opacity:0;transform:translateY(110px) scaleY(1)}}
+.tema-ferro .alAnel{animation-delay:1.05s}.tema-ferro .alAnel.b{animation-delay:1.3s}
+@media (prefers-reduced-motion:reduce){
+  .hudVinheta,.hudVarre,.hudCanto,.hudAlvo,.hudAviso,.alHud,.alFaixa,.alPot,.astro .hudGira,.astro .hudGiraV,.astro .reatorBobinas,.astro .reatorHalo,.astro .reatorNucleo,.astro .repulsorOnda{animation:none!important}
+  .hudVarre,.hudAlvo,.alHud,.alFaixa,.astro .repulsorOnda{display:none}
+  body[data-tema="ferro"] .marca svg,body[data-tema="ferro"] .bulbo,body[data-tema="ferro"] .tubo .nivel{animation:none!important}
+}
+/* tema-ferro:fim */

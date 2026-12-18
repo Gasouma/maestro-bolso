@@ -479,17 +479,71 @@ function rodaDe(e) {
 }
 
 // ------------------------------------------------------------------ contexto (termômetro) e compactar
-function termometro(e) {
+const pctAnterior = {};   // último % mostrado por projeto: o nível anima dele até o novo
+function termometro(e, chave = "") {
   const c = e?.contexto;
   if (!c?.limite) return "";
   const al = TEMAS[temaAtual()]?.alerta || {l1: "Contexto", l2: "alto", acao: "Compactar"};
   const nivel = c.pct >= 90 ? "critico" : c.pct >= 75 ? "alto" : "";
+  const de = Math.max(2, pctAnterior[chave] ?? 0);
+  pctAnterior[chave] = c.pct;
   return `<div class="bCard bTermo ${nivel}"><div class="bLinha" style="justify-content:space-between"><h3>Contexto</h3>
-      <b class="bPct">${c.pct}%</b></div>
-    <div class="bBarra"><i style="width:${Math.max(2, c.pct)}%"></i><span style="left:75%"></span><span style="left:90%"></span></div>
+      <b class="bPct" data-de="${Math.round(de)}" data-pct="${c.pct}">${c.pct}%</b></div>
+    <div class="bBarra bTubo"><i style="width:${Math.max(2, c.pct)}%;--de:${de}%"></i><span style="left:75%"></span><span style="left:90%"></span></div>
     <p class="bSub" style="margin:6px 0 0">${fmt(c.usado)} de ${fmt(c.limite)} tokens até o Claude compactar sozinho.
       ${nivel ? `<b>${esc(al.l1.replace(/-$/, "") + (al.l1.endsWith("-") ? "" : " ") + al.l2)}</b>: hora de ${esc(al.verbo || "compactar")}.` : "Folga boa."}</p>
     <button class="btn bBtn ${nivel ? "" : "sec"}" data-acao="compactar">${esc(nivel ? al.acao : "Compactar")}</button></div>`;
+}
+// o número sobe contando, junto com o nível (sem movimento se o aparelho pede menos animação)
+function contarPct(raiz) {
+  const el = raiz?.querySelector(".bPct[data-pct]");
+  if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const de = +el.dataset.de, ate = +el.dataset.pct, t0 = performance.now();
+  if (de === ate) return;
+  const passo = t => { const k = Math.min(1, (t - t0) / 900); el.textContent = Math.round(de + (ate - de) * (1 - (1 - k) ** 3)) + "%";
+    if (k < 1 && el.isConnected) requestAnimationFrame(passo); else el.textContent = ate + "%"; };
+  requestAnimationFrame(passo);
+}
+
+// ------------------------------------------------------------------ tokens (projeto e todos os projetos)
+const MODELO_NOME = m => String(m || "").replace(/^claude-/, "").replace(/-\d{8}$/, "");
+function usoDe(e) {
+  const pr = e?.principal ? {nome: "Chat principal", total: e.principal.total || 0, chamadas: e.principal.chamadas || 0, ferramentas: e.principal.ferramentas || 0, modelos: e.principal.modelos || []} : null;
+  const ag = (e?.agentes || []).map(g => ({nome: g.nome, total: g.total || 0, chamadas: g.chamadas || 0, ferramentas: g.ferramentas || 0, modelos: g.modelos || [], segundos: g.segundos || 0}));
+  const itens = [...(pr ? [pr] : []), ...ag];
+  return {itens, total: itens.reduce((s, g) => s + g.total, 0), modelos: [...new Set(itens.flatMap(g => g.modelos).map(MODELO_NOME).filter(Boolean))]};
+}
+function barrasTokens(itens, total) {
+  const max = Math.max(1, ...itens.map(g => g.total));
+  return `<ul class="bTokens">${itens.map(g => `<li><div class="bLinha" style="justify-content:space-between"><span class="bTexto">${esc(g.nome)}</span><b>${fmt(g.total)}</b></div>
+    <div class="bBarra bTubo bTok"><i style="width:${Math.max(2, Math.round(100 * g.total / max))}%"></i></div>
+    <p class="bSub" style="margin:0">${total ? Math.round(100 * g.total / total) : 0}% do total${g.chamadas ? ` · ${g.chamadas} chamada${g.chamadas > 1 ? "s" : ""}` : ""}${g.ferramentas ? ` · ${g.ferramentas} ferramentas` : ""}</p></li>`).join("")}</ul>`;
+}
+function cartaoTokens(e) {
+  const u = usoDe(e);
+  if (!u.itens.length) return `<div class="bCard bTokCard"><h3>Tokens</h3><p class="bSub">Ainda sem consumo registrado neste projeto.</p></div>`;
+  return `<div class="bCard bTokCard"><div class="bLinha" style="justify-content:space-between"><h3>Tokens</h3><b class="bPct">${fmt(u.total)}</b></div>
+    <p class="bSub" style="margin:0 0 6px">Nesta sessão, entre o chat principal e os agentes.${u.modelos.length ? ` Modelos: <b>${esc(u.modelos.join(", "))}</b>.` : ""}</p>
+    ${barrasTokens(u.itens, u.total)}</div>`;
+}
+function menuTokens() {
+  const lista = projetos.filter(p => p.repo.name !== ENTRADA && p.estado);
+  if (!lista.length) return `<p class="bSub" style="margin:12px 4px">Nenhum projeto com consumo registrado ainda.</p>`;
+  const por = lista.map(p => ({p, u: usoDe(p.estado)})).sort((a, b) => b.u.total - a.u.total);
+  const geral = por.reduce((s, x) => s + x.u.total, 0);
+  const ag = {};
+  por.forEach(x => x.u.itens.forEach(g => { const k = g.nome; ag[k] = ag[k] || {nome: k, total: 0, chamadas: 0, ferramentas: 0}; ag[k].total += g.total; ag[k].chamadas += g.chamadas; ag[k].ferramentas += g.ferramentas; }));
+  const modelos = [...new Set(por.flatMap(x => x.u.modelos))];
+  const itensProj = por.map(x => ({nome: nomeBonito(x.p.repo), total: x.u.total, chamadas: x.u.itens.reduce((s, g) => s + g.chamadas, 0), full: x.p.repo.full_name}));
+  return `<div class="bTokTotal"><b>${fmt(geral)}</b><span>tokens nas sessões dos projetos</span></div>
+    ${modelos.length ? `<p class="bSub" style="margin:0 4px 6px">Modelos: <b>${esc(modelos.join(", "))}</b></p>` : ""}
+    <h3>Por projeto</h3>${tokBotoes(itensProj, geral)}
+    <h3>Por agente</h3>${barrasTokens(Object.values(ag).sort((a, b) => b.total - a.total).slice(0, 10), geral)}`;
+}
+function tokBotoes(itens, total) {
+  const max = Math.max(1, ...itens.map(g => g.total));
+  return itens.map(g => `<button class="bItem bTokItem" data-abrir="${esc(g.full)}"><span class="bTokTopo"><span>${esc(g.nome)}</span><b>${fmt(g.total)}</b></span>
+    <span class="bBarra bTubo bTok"><i style="width:${Math.max(2, Math.round(100 * g.total / max))}%"></i></span></button>`).join("");
 }
 
 function modalCompactar() {
@@ -539,6 +593,7 @@ function desenharProjeto() {
   const grupos = agruparChats(detalhe.chats);
   const etapas = e?.etapas || [];
   const marcas = {feita: "✓", andando: "•", pendente: ""};
+  if (!tela.querySelector(".bTermo")) delete pctAnterior[full];   // tela nova: o nível enche do zero
   $("#fab").hidden = true;
   const html = `
   <button class="bVoltar" data-acao="voltar">${ico("voltar")} Projetos</button>
@@ -550,7 +605,8 @@ function desenharProjeto() {
     <button class="btn bBtn sec" data-acao="pedir">${ico("falar")} Pedir algo a este projeto</button>
     ${escopo && !etapas.some(x => x.status === "feita") ? `<a class="btn bBtn sec" href="${linkClaude(full, "Execute o plano")}" target="_blank" rel="noopener">${ico("play")} Executar o plano</a>` : ""}
   </div>
-  ${termometro(e)}
+  ${termometro(e, full)}
+  ${cartaoTokens(e)}
   ${grupos.length ? `<div class="bCard bChats"><h3>Chats do projeto</h3>${grupos.map(g => itemGrupo(g, false)).join("")}</div>` : ""}
   ${e?.principal ? `<div class="bCard"><h3>Orquestra</h3>${rodaDe(e)}</div>` : ""}
   ${etapas.length ? `<div class="bCard"><h3>Plano</h3>${progresso(etapas)}<ul class="bEtapas">${etapas.map(x =>
@@ -562,7 +618,9 @@ function desenharProjeto() {
     `<ul class="bLista bTexto">${commits.map(c => `<li>${esc(c.commit.message.split("\n")[0])} <span class="bSub">· ${quando(c.commit.author.date)}</span></li>`).join("")}</ul>` : `<p class="bSub">Sem commits.</p>`}
     <a class="btn bBtn sec" href="${esc(p.repo.html_url || "https://github.com/" + full)}" target="_blank" rel="noopener">Ver no GitHub</a></div>`;
   // só redesenha se algo mudou (não interrompe os efeitos nem fecha o que estava aberto)
-  if (html !== ultimoHtml || !tela.querySelector(".bVoltar")) { ultimoHtml = html; trocarHtml(tela, html); }
+  const semDe = h => h.replace(/ data-de="\d+"/g, "").replace(/--de:[\d.]+%/g, "");
+  if (semDe(html) !== semDe(ultimoHtml) || !tela.querySelector(".bVoltar")) { ultimoHtml = html; trocarHtml(tela, html); }
+  contarPct(tela);
   efeitosContexto(full, e?.contexto, tela.querySelector(".bTermo"));
 }
 // troca o conteúdo mantendo abertos os <details data-id> que estavam abertos
@@ -666,7 +724,8 @@ function desenharMenu() {
     <div class="bMenuTopo"><span class="bMarca">${$("#marca").innerHTML}</span><span class="placa">Maestro</span>
       <button class="bIb bMenuFecha" data-acao="fecharMenu" aria-label="Fechar o menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
     ${usuario ? `<p class="bSub bConta">Conectado como <b>${esc(usuario)}</b></p>` : ""}
-    ${logado ? `<div class="bAbas" role="tablist"><button role="tab" aria-selected="${abaMenu === "projetos"}" class="${abaMenu === "projetos" ? "on" : ""}" data-acao="abaProjetos">Projetos</button><button role="tab" aria-selected="${abaMenu === "chats"}" class="${abaMenu === "chats" ? "on" : ""}" data-acao="abaChats">Chats</button></div>` : ""}
+    ${logado ? `<div class="bAbas" role="tablist"><button role="tab" aria-selected="${abaMenu === "projetos"}" class="${abaMenu === "projetos" ? "on" : ""}" data-acao="abaProjetos">Projetos</button><button role="tab" aria-selected="${abaMenu === "chats"}" class="${abaMenu === "chats" ? "on" : ""}" data-acao="abaChats">Chats</button><button role="tab" aria-selected="${abaMenu === "tokens"}" class="${abaMenu === "tokens" ? "on" : ""}" data-acao="abaTokens">Tokens</button></div>` : ""}
+    ${logado && abaMenu === "tokens" ? menuTokens() : ""}
     ${logado && abaMenu === "chats" ? menuChats() : ""}
     ${logado && abaMenu === "projetos" ? `<h3>Projetos</h3>
       <button class="bItem ${!aberto ? "on" : ""}" data-acao="menuLista">${ico("voltar")}<span>Todos os projetos</span></button>
@@ -744,7 +803,7 @@ document.addEventListener("click", ev => {
   const alvo = ev.target.closest("[data-abrir],[data-acao],[data-tema].bTema");
   if (!alvo) return;
   if (alvo.matches(".bModal") && ev.target !== alvo) return;
-  if (alvo.closest(".bMenu") && !["fecharMenu", "abaProjetos", "abaChats"].includes(alvo.dataset.acao)) fecharMenu();
+  if (alvo.closest(".bMenu") && !["fecharMenu", "abaProjetos", "abaChats", "abaTokens"].includes(alvo.dataset.acao)) fecharMenu();
   if (alvo.dataset.abrir) return abrirProjeto(alvo.dataset.abrir).then(agendar);
   if (alvo.classList.contains("bTema")) return aplicarTema(alvo.dataset.tema), modalTemas();
   ({
@@ -756,6 +815,7 @@ document.addEventListener("click", ev => {
     menuTema: modalTemas,
     abaProjetos: () => { abaMenu = "projetos"; desenharMenu(); },
     abaChats: () => { abaMenu = "chats"; desenharMenu(); },
+    abaTokens: () => { abaMenu = "tokens"; desenharMenu(); },
     principalPC: modalPrincipalPC,
     conversa: () => abrirConversa(alvo.dataset.repo, alvo.dataset.sessao),
     convTodas: () => abrirConversa(alvo.dataset.repo, alvo.dataset.sessao, true),

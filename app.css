@@ -193,3 +193,59 @@ body{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env
 .bFab{right:calc(env(safe-area-inset-right) + 16px)}
 .bMenu{padding-left:calc(env(safe-area-inset-left) + 12px);width:calc(min(84vw,330px) + env(safe-area-inset-left))}
 .bModal>.bCard{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+
+/* termômetro de contexto animado (o nível enche ao abrir e ao mudar; cada tema tem o líquido do painel do PC) */
+.bTubo{overflow:hidden}
+.bTubo i{transform-origin:left center;animation:bEnche 1.1s cubic-bezier(.3,1.3,.5,1) both;overflow:hidden}
+@keyframes bEnche{from{width:var(--de,0%)}}
+.bTubo i::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(100deg,transparent 30%,#ffffff55 50%,transparent 70%) 0 0/60% 100% no-repeat;animation:bBrilho 2.8s ease-in-out infinite}
+@keyframes bBrilho{from{background-position:-80% 0}to{background-position:180% 0}}
+.bTermo.alto .bPct{animation:bPctQuente 1.6s ease-in-out infinite}
+.bTermo.alto .bBarra i{animation:bEnche 1.1s cubic-bezier(.3,1.3,.5,1) both,bPulsa 1.8s 1.1s ease-in-out infinite}
+.bTermo.critico .bBarra i{animation:bEnche 1.1s cubic-bezier(.3,1.3,.5,1) both,bPulsa 1.1s 1.1s ease-in-out infinite}
+.bTermo.critico .bPct{animation:bPctQuente .9s ease-in-out infinite}
+@keyframes bPctQuente{50%{text-shadow:0 0 12px #ff4a2a;transform:scale(1.12)}}
+.bPct{display:inline-block;transform-origin:right center}
+/* líquido por tema */
+body[data-tema="steampunk"] .bTermo .bBarra i{background:linear-gradient(0deg,#0b5a25,#3dff7a 40%,#b6ff9c 55%,#2fd45f 70%,#0b5a25);box-shadow:0 0 12px #3dff7acc}
+body[data-tema="steampunk"] .bTermo .bBarra i::after{background:radial-gradient(circle,#f0ffe6 0 1.3px,transparent 1.9px) 0 0/14px 12px,radial-gradient(circle,#d8ffd0 0 1px,transparent 1.5px) 7px 5px/19px 12px;animation:bBolhas 3.2s linear infinite}
+@keyframes bBolhas{to{background-position:-56px -24px,-57px -24px}}
+body[data-tema="abismo"] .bTermo .bBarra i{background:linear-gradient(0deg,#03343f,#18c8e0 40%,#a8fbff 55%,#12a9c4 70%,#03343f);box-shadow:0 0 12px #2ee6ffcc}
+body[data-tema="abismo"] .bTermo .bBarra i::after{background:radial-gradient(circle,#e8ffffcc 0 .8px,transparent 1.3px) 2px 0/13px 9px,radial-gradient(circle,#9ff7ff99 0 .6px,transparent 1.1px) 5px 4px/19px 11px;animation:bBolhas 6s linear infinite}
+body[data-tema="sintetizador"] .bTermo .bBarra i{background:linear-gradient(90deg,#00e5ff,#7b5cff 35%,#ff2bd6 65%,#ffd34a);
+  -webkit-mask:repeating-linear-gradient(90deg,#000 0 6px,transparent 6px 8px);mask:repeating-linear-gradient(90deg,#000 0 6px,transparent 6px 8px);filter:drop-shadow(0 0 4px #ff2bd6);animation:bEnche 1.1s steps(14) both}
+body[data-tema="sintetizador"] .bTermo .bBarra i::after{display:none}
+body[data-tema="sintetizador"] .bTermo.alto .bBarra i,body[data-tema="sintetizador"] .bTermo.critico .bBarra i{animation:bEnche 1.1s steps(14) both,vuTreme .18s 1.1s steps(2) infinite}
+body[data-tema="zen"] .bTermo .bBarra i{background:linear-gradient(90deg,#4f7a3d,#9ccc7a);animation:bEnche 1.6s ease-out both}
+body[data-tema="zen"] .bTermo .bBarra i::after{animation-duration:5s;opacity:.6}
+body[data-tema="claude"] .bTermo .bBarra i{background:linear-gradient(90deg,#c15f3c,#d97757 60%,#e8a07f)}
+body[data-tema="padrao"] .bTermo .bBarra i{background:#3794ff;animation:bEnche .5s ease both}
+body[data-tema="padrao"] .bTermo .bBarra i::after{display:none}
+body[data-tema="padrao"] .bTermo.alto .bBarra i{background:linear-gradient(90deg,#cca700 0 55%,#f14c4c 80%)}
+body[data-tema="classico"] .bTermo .bBarra i{background:linear-gradient(0deg,#3a0408,#a3142a 40%,#e8607a 55%,#8a1020 70%,#3a0408);box-shadow:0 0 10px #c0392b88}
+body[data-tema="classico"] .bTermo .bBarra i::after{background:linear-gradient(90deg,transparent 0 40%,#ffe0a855 50%,transparent 60%) 0 0/300% 100%;animation:bOuro 4s ease-in-out infinite}
+@keyframes bOuro{from{background-position:100% 0}to{background-position:-200% 0}}
+body[data-tema="matrix"] .bTermo .bBarra i{background:linear-gradient(90deg,#003b10,#00a82a 70%,#7dff9a);box-shadow:0 0 10px #00ff4188;animation:bEnche .9s steps(12) both}
+body[data-tema="matrix"] .bTermo .bBarra i::after{background:repeating-linear-gradient(90deg,#d8ffe055 0 2px,transparent 2px 7px),linear-gradient(0deg,transparent,#00ff4166,transparent) 0 0/100% 200%;animation:bCodigo 1.6s linear infinite}
+@keyframes bCodigo{to{background-position:14px -100%,0 200%}}
+/* críticos mantêm a cor de alerta por cima do tema */
+.bTermo.critico .bBarra i{background:linear-gradient(90deg,#ff8a3d,#e0533d)!important}
+
+@media (prefers-reduced-motion:reduce){
+  .bTubo i,.bTubo i::after,.bTermo.alto .bPct,.bTermo.critico .bPct,.bTermo .bBarra i{animation:none!important}
+}
+
+/* aba Tokens */
+.bAbas button{min-width:0;padding:0 4px;font-size:12px}
+.bTokTotal{display:flex;flex-direction:column;gap:2px;margin:10px 4px;padding:12px;border-radius:12px;background:#0004;border:1px solid color-mix(in srgb,var(--latao3) 50%,transparent)}
+.bTokTotal b{font:700 1.7rem/1 var(--placa,inherit);color:var(--latao1)}
+.bTokTotal span{font-size:12px;opacity:.8}
+.bTokItem{display:block;width:100%;min-height:44px;text-align:left}
+.bTokTopo{display:flex;justify-content:space-between;gap:8px;margin-bottom:2px}
+.bTokItem .bBarra{display:block;margin-top:4px;height:8px}
+.bTokens{list-style:none;margin:0;padding:0}
+.bTokens li{margin:0 0 10px}
+.bTokens .bBarra{height:8px;margin:4px 0}
+.bTok i{background:linear-gradient(90deg,var(--anel2,#c99a4a),var(--brilho,#ffb547))}
+.bTokCard .bPct{font-size:1.15rem}
