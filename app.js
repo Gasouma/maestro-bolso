@@ -6,6 +6,7 @@ const $ = s => document.querySelector(s);
 const tela = $("#bTela"), modal = $("#bJanela");
 const guardado = (k, v) => v === undefined ? localStorage.getItem("bolso." + k) : (v === null ? localStorage.removeItem("bolso." + k) : localStorage.setItem("bolso." + k, v));
 const ENTRADA = "projetos-novos";
+const PROJETO_PADRAO = "maestro";   // projeto aberto ao iniciar o app (os chats da tela inicial vão para <conta>/maestro)
 const SEM_SINAL_MIN = 20;   // "trabalhando" sem atualização há mais que isso vira "sem sinal"
 
 let usuario = "", projetos = [], aberto = null, detalhe = null, carregando = false, relogio = null;
@@ -789,7 +790,17 @@ navigator.serviceWorker?.addEventListener("message", m => { if (m.data?.projeto)
 concluirLogin().then(voltou => {
   if (voltou) return;
   if (!guardado("token")) telaChave();
-  else carregarLista().then(() => {
-    if (pelaNotificacao) { history.replaceState(null, "", location.pathname); return abrirProjeto(pelaNotificacao); }
-  }).then(agendar);
+  else {
+    // ao abrir o app, entra direto no projeto padrão (se ele estiver entre os projetos); Voltar leva à lista
+    // (se o endereço já indica um projeto, como depois de recarregar a página, abre esse)
+    const nome = decodeURIComponent(location.hash.slice(1)) || PROJETO_PADRAO;
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    const padrao = () => projetos.find(p => p.repo.name === nome && p.repo.name !== ENTRADA)?.repo.full_name;
+    const jaNoCache = !pelaNotificacao && padrao();
+    if (jaNoCache) abrirProjeto(jaNoCache);
+    carregarLista().then(() => {
+      if (pelaNotificacao) { history.replaceState(null, "", location.pathname); return abrirProjeto(pelaNotificacao); }
+      if (!jaNoCache && !aberto && padrao()) return abrirProjeto(padrao());
+    }).then(agendar);
+  }
 });
