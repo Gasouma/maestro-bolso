@@ -106,15 +106,16 @@ const FX = {
 
 Object.assign(FX, {
   claude(){ return `<div class="bordaClaude"></div><svg class="estrelaClaude" viewBox="0 0 24 24"><use href="#i-marca"/></svg>`; },
-  padrao(){ return `<div class="bordaErro"></div><div class="barraErro">⚠ Contexto em 95%: a próxima resposta pode compactar a conversa sozinha. Use Compactar para liberar espaço.</div>`; },
+  padrao(){ return FX.programador(); },
+  programador(){ return `<div class="bordaErro"></div><div class="barraErro">⚠ Contexto em 95%: a próxima resposta pode compactar a conversa sozinha. Use Compactar para liberar espaço.</div>`; },
   classico(){ return `<div class="holofote"></div><div class="cortinaC e"></div><div class="cortinaC d"></div><div class="sanefa"></div>`; },
   matrix(){ setTimeout(() => { const c = document.querySelector(".fx .chuvaFx"); if (c) chuvaDigital(c, true); }); return `<canvas class="chuvaFx"></canvas><div class="glitchM"></div>`; },
-  /* tema-ferro:inicio */ferro(){  // alerta de HUD: vinheta vermelha pulsando, cantos de mira, varredura, alvos travando e a placa de potência crítica
+  reator(){  // alerta de HUD: vinheta vermelha pulsando, cantos de mira, varredura, alvos travando e a placa de potência crítica
     let h = `<div class="hudVinheta"></div><div class="hudGrade"></div><div class="hudVarre"></div>` + ["a", "b", "c", "d"].map(c => `<i class="hudCanto ${c}"></i>`).join("");
     for (let i = 0; i < 6; i++) h += `<span class="hudAlvo" style="left:${(8 + rnd()*80).toFixed(1)}%;top:${(10 + rnd()*70).toFixed(1)}%;animation-delay:-${(rnd()*3).toFixed(2)}s"></span>`;
-    return h + `<div class="hudAviso"><b>⚠ ${TEMAS.ferro.alerta.l1} ${TEMAS.ferro.alerta.l2}</b><span>Reator acima de 90% · ${TEMAS.ferro.alerta.verbo}</span></div>`;
+    return h + `<div class="hudAviso"><b>⚠ ${TEMAS.reator.alerta.l1} ${TEMAS.reator.alerta.l2}</b><span>Reator acima de 90% · ${TEMAS.reator.alerta.verbo}</span></div>`;
   },
-  /* tema-ferro:fim */});
+  });
 
 function chuvaDigital(cv, intensa){
   const ctx = cv.getContext("2d"), tam = intensa ? 15 : 17, glifos = "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎ0123456789";
@@ -141,10 +142,11 @@ const ALIVIO = {  // cada tema encerra a sobrecarga com a ação do próprio bot
   sintetizador: {txt: "Fita rebobinada"},
   zen:          {txt: "Jardim podado"},
   claude:       {txt: "Contexto compactado"},
-  padrao:       {txt: "✓ Contexto compactado"},
+  padrao:       {txt: "Contexto compactado"},
+  programador:  {txt: "✓ Contexto compactado"},
   classico:     {txt: "Diminuendo"},
   matrix:       {txt: "Desconectado"},
-  /* tema-ferro:inicio */ferro:        {txt: "Reator estabilizado"},/* tema-ferro:fim */
+  reator:       {txt: "Reator estabilizado"},
 };
 
 const aleat = (a, b) => (a + Math.random() * (b - a));
@@ -201,7 +203,7 @@ function animarAlivio(alvo){
   } else if (t === "zen") {  // a tesoura poda, folhas e pétalas caem e o lago se acalma em ondas
     h += AL_TESOURA + `<div class="alLago"><i></i><i></i><i></i></div>`;
     parts(18, i => `<span class="alP petala ${i % 3 ? "" : "folha"}" style="left:${aleat(30, 70).toFixed(1)}%;top:${aleat(30, 42).toFixed(1)}%;--dx:${aleat(-110, 110).toFixed(0)}px;--r:${aleat(-400, 400).toFixed(0)}deg;--s:${aleat(.7, 1.4).toFixed(2)};animation-delay:${aleat(.55, 1.3).toFixed(2)}s;animation-duration:${aleat(1.6, 2.4).toFixed(2)}s"></span>`);
-  } else if (t === "claude" || t === "padrao") {  // as linhas da conversa se dobram numa só (o resumo)
+  } else if (t === "claude" || t === "programador" || t === "padrao") {  // as linhas da conversa se dobram numa só (o resumo)
     h += (t === "claude" ? `<div class="alEmb alAsterisco">✳</div>` : `<div class="alProg"><i></i></div>`)
       + `<div class="alLinhas">${[92, 74, 86, 60, 80, 68].map((w, k) => `<i style="width:${w}%;animation-delay:${.25 + k*.08}s"></i>`).join("")}<b></b></div>`;
   } else if (t === "classico") {  // só as cortinas do teatro: fecham e reabrem
@@ -209,14 +211,14 @@ function animarAlivio(alvo){
   } else if (t === "matrix") {  // a chuva de código volta para cima, a tela falha e apaga em branco
     h += `<div class="alGlitch"></div><div class="alFlash"></div>`;
     parts(26, () => `<span class="alP glifo sobe" style="left:${aleat(2, 98).toFixed(1)}%;--dx:0px;--s:${aleat(.6, 1.2).toFixed(2)};animation-delay:${aleat(0, .9).toFixed(2)}s;animation-duration:${aleat(1, 1.8).toFixed(2)}s">${"01ｱｲｳｴｵｶｷ"[Math.random()*9|0]}</span>`);
-  } /* tema-ferro:inicio */else if (t === "ferro") {  // o reator estabiliza: as bobinas acendem uma a uma, o núcleo volta ao ciano e a potência desce
+  } else if (t === "reator") {  // o reator estabiliza: as bobinas acendem uma a uma, o núcleo volta ao ciano e a potência desce
     h += `<div class="alAnel"></div><div class="alAnel b"></div><div class="alHud"></div>
       <svg class="alEmb alReator" viewBox="0 0 120 120"><defs><radialGradient id="arNuc"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#d8fcff"/><stop offset=".75" stop-color="#2ad4ff"/><stop offset="1" stop-color="#0b3a4a"/></radialGradient></defs>
         <circle cx="60" cy="60" r="56" fill="#061019e6" stroke="#f2c14e" stroke-width="3"/><circle cx="60" cy="60" r="51" fill="none" stroke="#c4161c" stroke-width="2"/>
         ${[...Array(10)].map((_, i) => `<rect class="alBobina" x="54" y="14" width="12" height="15" rx="2" transform="rotate(${i * 36} 60 60)" style="animation-delay:${(.35 + i * .09).toFixed(2)}s"/>`).join("")}
         <circle class="alNucleo" cx="60" cy="60" r="22" fill="url(#arNuc)"/><circle cx="60" cy="60" r="22" fill="none" stroke="#bff9ff" stroke-width="1.5"/></svg><div class="alPot">95%</div>`;
     parts(12, i => `<span class="alFaixa" style="--a:${i * 30}deg;animation-delay:${(.9 + (i % 4) * .06).toFixed(2)}s"></span>`);
-  } /* tema-ferro:fim */
+  } 
   if (t !== "classico") h += `<div class="alTxt placa">${esc(cfg.txt)}</div>`;
   a.innerHTML = h; alvo.appendChild(a);
   if (t === "abismo") {  // a profundidade sobe até a superfície
@@ -225,13 +227,13 @@ function animarAlivio(alvo){
       if (el.isConnected) { el.textContent = m ? `−${m.toLocaleString("pt-BR")} m` : "superfície"; if (k < 1) requestAnimationFrame(passo); } };
     requestAnimationFrame(passo);
   }
-  /* tema-ferro:inicio */if (t === "ferro") {  // a potência do reator desce de 95% para a faixa segura
+  if (t === "reator") {  // a potência do reator desce de 95% para a faixa segura
     const el = a.querySelector(".alPot"), t0 = performance.now();
     const passo = agora => { const k = Math.min(1, Math.max(0, (agora - t0 - 400) / 1400)), v = Math.round(95 - 55 * (1 - Math.pow(1 - k, 3)));
       if (el.isConnected) { el.textContent = `${v}%`; el.classList.toggle("ok", k >= 1); if (k < 1) requestAnimationFrame(passo); } };
     requestAnimationFrame(passo);
   }
-  /* tema-ferro:fim */
+  
   const termo = $(".termoCol .termometro");  // o termômetro reage junto
   if (termo) { termo.classList.remove("aliviando"); void termo.offsetWidth; termo.classList.add("aliviando"); setTimeout(() => termo.classList.remove("aliviando"), 2000); }
   setTimeout(() => a.parentNode?.removeChild(a), 3400);

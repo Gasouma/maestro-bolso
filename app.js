@@ -944,7 +944,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") fecharMenu()
   document.addEventListener("touchend", e => { if (x0 !== null && x0 - e.changedTouches[0].clientX > 60) fecharMenu(); x0 = null; }, {passive: true}); }
 
 function aplicarTema(t) {
-  if (!TEMAS[t]) t = "steampunk";
+  if (!TEMAS[t]) t = "padrao";
   document.body.dataset.tema = t; guardado("tema", t);
   $("#marca").innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${TEMAS[t].marca}</svg>`;
   document.querySelector('meta[name="theme-color"]').content = TEMAS[t].cor || "#13281f";
@@ -1017,7 +1017,8 @@ if ("serviceWorker" in navigator) {
 }
 try { const c = JSON.parse(guardado("cache") || "null"); if (c) { usuario = c.usuario; projetos = c.projetos; } } catch {}
 usuario ||= guardado("usuario") || "";
-aplicarTema(guardado("tema") || "steampunk");
+if (guardado("temaV") !== "2") { const n = {padrao: "programador", ferro: "reator"}[guardado("tema")]; if (n) guardado("tema", n); guardado("temaV", "2"); }  // nomes trocados na v0.3.0
+aplicarTema(guardado("tema") || "padrao");
 const pelaNotificacao = new URLSearchParams(location.search).get("p");
 const pelosLimites = new URLSearchParams(location.search).get("limite");
 navigator.serviceWorker?.addEventListener("message", m => {

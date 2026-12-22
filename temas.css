@@ -82,14 +82,14 @@ button,select,input,textarea{font:inherit;color:inherit}
 @keyframes brilho{from{left:-70%;opacity:1}to{left:135%;opacity:1}}
 
 /* botões redondos (manoplas de latão) */
-.ib{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;border:1px solid var(--placaTxt);cursor:pointer;color:var(--placaTxt);padding:0;
-  background:radial-gradient(circle at 35% 28%,#fff1c4,#d6a95a 42%,var(--anel) 78%,#5e3d15);box-shadow:inset 0 -2px 3px #4a2e10,0 2px 3px #000b;transition:transform .15s,filter .15s}
-.ib svg{width:14px;height:14px;transition:transform .4s cubic-bezier(.3,1.7,.5,1)}
+.ib{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;border:1px solid #1a0e04;cursor:pointer;color:#1a0e04;padding:0;  /* ícone sempre escuro: o botão é dourado em todos os temas */
+  background:radial-gradient(circle at 38% 30%,#f7d58c,#e0aa4a 55%,#b67c2a);box-shadow:inset 0 -2px 3px #4a2e10,0 2px 3px #000b;transition:transform .15s,filter .15s}
+.ib svg{width:16px;height:16px;stroke-width:2.3;transition:transform .4s cubic-bezier(.3,1.7,.5,1)}
 .ib:hover:not(:disabled){filter:brightness(1.12)}
 .ib:hover:not(:disabled) svg{transform:rotate(90deg)}
 .ib:active:not(:disabled){transform:scale(.88)}
-.ib:disabled{filter:grayscale(.8) brightness(.55);cursor:not-allowed}
-.ib.rubi{color:#fff1e0;background:radial-gradient(circle at 35% 28%,#ffb3a3,#d4483b 45%,#7a1f18 82%)}
+.ib:disabled{filter:grayscale(.85) brightness(.72);cursor:not-allowed}
+.ib.rubi{color:#fff;border-color:#3a0d08;background:radial-gradient(circle at 38% 30%,#d9503f,#b5302a 55%,#7a1f18)}
 .ib.girando svg{animation:gira .8s cubic-bezier(.3,.9,.4,1)}
 @keyframes gira{to{transform:rotate(360deg)}}
 @keyframes giraVolta{to{transform:rotate(-360deg)}}
@@ -253,7 +253,18 @@ aside.esq{overflow:auto;padding:16px 12px 70px;border-right:3px solid #000;box-s
 .m.u .bolha{background:var(--bolhaU);color:var(--texto);border:1px solid var(--latao3);border-radius:14px 14px 3px 14px;padding:9px 14px;white-space:pre-wrap;max-width:82%;word-break:break-word;box-shadow:inset 0 1px 0 #ffffff14,0 3px 8px #0008}
 .m.a .bolha{position:relative;background:linear-gradient(180deg,var(--papel),var(--papel2));color:var(--tinta);border:1px solid #a98a55;border-radius:3px 14px 14px 14px;padding:12px 16px;
   font-size:14.5px;line-height:1.65;box-shadow:inset 0 0 22px #b8915a55,0 4px 10px #0009;word-break:break-word}
-.m.a .bolha.stream{white-space:pre-wrap}
+/* texto ao vivo (formatado) e indicador de "pensando/escrevendo" */
+.stream .fixo>p:last-child{margin-bottom:.7em}
+.escrevendo{display:flex;align-items:center;gap:8px;margin-top:6px;font:italic 12px var(--leitura);text-transform:none;letter-spacing:0;opacity:.65}
+.stream .vivo:empty+.escrevendo{margin-top:0}
+.m.a.digitando .bolha{display:inline-flex;align-items:center;gap:10px;padding:9px 14px;font:italic 13.5px var(--leitura);text-transform:none;letter-spacing:0;animation:entraCard .3s ease-out both}
+.digPontos{display:inline-flex;gap:4px}
+.digPontos i{width:6px;height:6px;border-radius:50%;background:currentColor;animation:digPula 1.2s ease-in-out infinite}
+.digPontos i:nth-child(2){animation-delay:.15s}.digPontos i:nth-child(3){animation-delay:.3s}
+@keyframes digPula{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.digPontos i{animation:none;opacity:.7}.m.a.digitando .bolha{animation:none}}
+details.pensar>.md{padding:9px 13px;border-top:1px solid #2e4a3c;max-height:320px;overflow:auto;color:#cfd9d2;font:13px/1.55 var(--leitura);text-transform:none;letter-spacing:0;word-break:break-word}
+details.pensar>.md a{color:var(--ambar)}
 .m.sub .bolha{font-size:13px;border-left:4px solid var(--cobre);opacity:.94}
 .m.sub{padding-left:16px}
 .sistema{max-width:860px;margin:4px auto 14px;text-align:center}
@@ -432,8 +443,8 @@ aside.dir{display:flex;flex-direction:column;min-height:0;border-left:3px solid 
 .astro .vinilBrilho{transform-origin:150px 150px;animation:gira 14s linear infinite}
 .astro .glifoAstro{animation:glifoPisca 2.2s steps(2) infinite}
 @keyframes glifoPisca{50%{opacity:.15}}
-body[data-tema="padrao"] .astro .arco{stroke-linecap:butt}
-body[data-tema="padrao"] .astro .astroPlaneta{display:none}
+body[data-tema="programador"] .astro .arco{stroke-linecap:butt}
+body[data-tema="programador"] .astro .astroPlaneta{display:none}
 body[data-tema="matrix"] .astro .arco{filter:drop-shadow(0 0 3px #00ff41)}
 body[data-tema="classico"] .astro .arco{stroke-width:4}
 .astro .respiraAstro{transform-origin:150px 150px;animation:respiraAstro 6s ease-in-out infinite}
@@ -674,7 +685,7 @@ body[data-tema="claude"] .mostrador.quente{background:#3a1d12;border-color:#d977
 body[data-tema="claude"] #compactar2.quente,body[data-tema="claude"] .btn.quente{background:radial-gradient(circle at 35% 28%,#ffe2d2,#d97757 50%,#8a3a1e 90%);color:#1a0a04}
 
 /* ===================================================================== tema PADRÃO: editor de código comum */
-body[data-tema="padrao"]{
+body[data-tema="programador"]{
   --latao1:#e8e8e8;--latao2:#4fc1ff;--latao3:#3794ff;--latao4:#264f78;--cobre:#ce9178;
   --metal:linear-gradient(#0e639c,#0e639c);--metalBorda:linear-gradient(#1177bb,#1177bb);--metalForte:linear-gradient(#1177bb,#0e639c);
   --rebite:none;
@@ -688,21 +699,21 @@ body[data-tema="padrao"]{
   --papel:#252526;--papel2:#2d2d30;--tinta:#d4d4d4;
   --placa:"Segoe UI","Segoe UI Variable Text",sans-serif;--sans:"Segoe UI","Segoe UI Variable Text",sans-serif;
 }
-body[data-tema="padrao"]{text-transform:none;letter-spacing:0}
-body[data-tema="padrao"] .placa{border-radius:3px;letter-spacing:.02em;text-transform:none;font-weight:600;box-shadow:none}
-body[data-tema="padrao"] .placa::before,body[data-tema="padrao"] .placa::after{display:none}
-body[data-tema="padrao"] .moldura,body[data-tema="padrao"] .painel{border-radius:4px}
-body[data-tema="padrao"] .marca svg{color:#3794ff;animation:none}
-body[data-tema="padrao"] .m.a .bolha{border-color:#3c3c3c;box-shadow:none}
-body[data-tema="padrao"] .m.a .md h3{color:#4fc1ff;border-color:#3c3c3c}
-body[data-tema="padrao"] .m.a .md code{color:#ce9178;background:#ffffff0d}
-body[data-tema="padrao"] .m.a .md th{background:#2d2d30;color:#e8e8e8;border-color:#3c3c3c}
-body[data-tema="padrao"] .m.a .md td{border-color:#3c3c3c}
-body[data-tema="padrao"] .m.a .md a{color:#3794ff}
-body[data-tema="padrao"] .mostrador.quente{background:#5a1d1d;border-color:#f14c4c;text-shadow:none;animation:none;text-transform:none}
-body[data-tema="padrao"] .mostrador.quente::before,body[data-tema="padrao"] .mostrador.quente::after{display:none}
-body[data-tema="padrao"] #compactar2.quente,body[data-tema="padrao"] .btn.quente{background:#0e639c;color:#fff;animation:none;box-shadow:0 0 0 2px #3794ff}
-body[data-tema="padrao"] .compRot{text-transform:none}
+body[data-tema="programador"]{text-transform:none;letter-spacing:0}
+body[data-tema="programador"] .placa{border-radius:3px;letter-spacing:.02em;text-transform:none;font-weight:600;box-shadow:none}
+body[data-tema="programador"] .placa::before,body[data-tema="programador"] .placa::after{display:none}
+body[data-tema="programador"] .moldura,body[data-tema="programador"] .painel{border-radius:4px}
+body[data-tema="programador"] .marca svg{color:#3794ff;animation:none}
+body[data-tema="programador"] .m.a .bolha{border-color:#3c3c3c;box-shadow:none}
+body[data-tema="programador"] .m.a .md h3{color:#4fc1ff;border-color:#3c3c3c}
+body[data-tema="programador"] .m.a .md code{color:#ce9178;background:#ffffff0d}
+body[data-tema="programador"] .m.a .md th{background:#2d2d30;color:#e8e8e8;border-color:#3c3c3c}
+body[data-tema="programador"] .m.a .md td{border-color:#3c3c3c}
+body[data-tema="programador"] .m.a .md a{color:#3794ff}
+body[data-tema="programador"] .mostrador.quente{background:#5a1d1d;border-color:#f14c4c;text-shadow:none;animation:none;text-transform:none}
+body[data-tema="programador"] .mostrador.quente::before,body[data-tema="programador"] .mostrador.quente::after{display:none}
+body[data-tema="programador"] #compactar2.quente,body[data-tema="programador"] .btn.quente{background:#0e639c;color:#fff;animation:none;box-shadow:0 0 0 2px #3794ff}
+body[data-tema="programador"] .compRot{text-transform:none}
 
 /* ===================================================================== tema CLÁSSICO: sala de concerto */
 body[data-tema="classico"]{
@@ -770,9 +781,9 @@ body.critico[data-tema="claude"] .tela{--vel:.3;box-shadow:0 0 0 1px #000,0 0 20
 .bordaErro{position:absolute;inset:0;box-shadow:inset 0 0 0 2px #f14c4c,inset 0 0 40px #f14c4c33}
 .barraErro{position:absolute;left:0;right:0;bottom:0;min-height:22px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:5px 12px;line-height:1.35;text-wrap:pretty;background:#c72e2e;color:#fff;font:12px "Segoe UI",sans-serif;box-shadow:0 -2px 8px #0008;animation:barraErro .4s ease-out}
 @keyframes barraErro{from{transform:translateY(100%)}}
-body.critico[data-tema="padrao"] .tela{--vel:.4}
+body.critico[data-tema="programador"] .tela{--vel:.4}
 .erros{display:none}
-body.critico[data-tema="padrao"] .erros{display:inline}
+body.critico[data-tema="programador"] .erros{display:inline}
 .holofote{position:absolute;inset:0;background:radial-gradient(ellipse 40% 60% at 50% 30%,#ffe9a833,transparent 70%),radial-gradient(ellipse at center,transparent 50%,#000a 100%);animation:holofote 3s steps(1) infinite}
 @keyframes holofote{0%,100%{opacity:1}47%{opacity:.4}49%{opacity:1}72%{opacity:.6}73%{opacity:1}}
 .cortinaC{position:absolute;top:0;bottom:0;width:11%;animation:fechaCortina 2.2s cubic-bezier(.3,.9,.3,1) forwards,balancaCortina 5s ease-in-out 2.2s infinite;
@@ -1034,11 +1045,47 @@ body[data-tema="classico"] .usoIco{animation:usoBatuta 1s ease-in-out infinite a
 .usoMedidor b{font:600 18px var(--num);min-width:56px;text-align:right}
 #usoTxt{font:14px/1.55 var(--leitura);text-transform:none;letter-spacing:0;margin:0 0 10px}
 .usoCheck{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px;font-size:13px}
-.usoCheck input,.limiteDia input{width:68px;padding:3px 6px;border-radius:6px;border:1px solid var(--latao3);background:#0007;color:var(--texto);font:600 13px var(--num)}
+.usoCheck input{width:68px;padding:3px 6px;border-radius:6px;border:1px solid var(--latao3);background:#0007;color:var(--texto);font:600 13px var(--num)}
 .caixaUso .acoes{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px}
-.limiteDia{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px}
-.limiteDia .usoBarra{min-width:120px}
 .ckAtivo{color:var(--ambar)}
+
+/* anatomia do chat (aba dos agentes) */
+.anatomia>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
+.anatomia>summary::-webkit-details-marker{display:none}
+.anatomia>summary::after{content:"mostrar";font:12px var(--leitura);text-transform:none;letter-spacing:0;opacity:.65}
+.anatomia[open]>summary::after{content:"ocultar"}
+.anatomia dl{margin:4px 0 0;font:13px/1.45 var(--leitura);text-transform:none;letter-spacing:0;overflow-wrap:anywhere}
+.anatomia dt{margin-top:11px;font:600 13px var(--placa);text-transform:uppercase;letter-spacing:.08em;color:var(--latao1)}
+.anatomia dd{margin:2px 0 0}
+.anatomia dd.que{font-size:12px;opacity:.65}
+.anatomia ul{margin:3px 0 0;padding-left:18px;max-height:160px;overflow:auto}
+
+/* medidor do uso do plano no topo e o painel com as duas janelas */
+.usoTopo{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;flex:none;max-width:200px;min-height:36px;padding:3px 9px;cursor:pointer;text-align:left;
+  background:var(--poco);border:2px solid var(--latao3);border-radius:8px;box-shadow:inset 0 2px 5px #000;font-size:13px;line-height:1.1;color:var(--texto)}
+.usoTopo:hover{filter:brightness(1.2)}
+.usoTopo b{font:600 14px var(--num)}
+.usoTopo .l2{font-size:11px;line-height:1.15;color:var(--fraco)}
+.usoTopo .curto{display:none}
+.usoTopo .fio{display:block;align-self:stretch;height:3px;border-radius:2px;background:#ffffff1f}
+.usoTopo .fio i{display:block;height:100%;border-radius:2px;background:var(--ambar)}
+.usoTopo.alto b{color:var(--ambar)}
+.usoTopo.critico{border-color:#d4483b}.usoTopo.critico b{color:#ff7a5c}.usoTopo.critico .fio i,.usoLinha.critico .usoBarra i{background:#ff5a3c}
+#usoPainel{position:fixed;top:64px;right:8px;width:min(330px,calc(100vw - 16px));max-height:calc(100vh - 80px);overflow:auto;z-index:60;padding:14px 16px;--fundo:var(--sup1)}
+#usoPainel[hidden]{display:none}
+#usoPainel p{margin:8px 0 0;font:13px/1.45 var(--leitura);text-transform:none;letter-spacing:0}
+.usoLinha{margin-top:12px}
+.usoLinha .cab{display:flex;justify-content:space-between;gap:10px;margin-bottom:5px}
+.usoLinha .cab b{font:600 14px var(--num)}
+.usoLinha .usoBarra{height:10px}
+.usoLinha .usoBarra i{width:var(--v)}
+.usoLinha .sub{display:block;margin-top:4px}
+#usoPainel .btn{margin-top:10px}
+/* o medidor ocupa lugar no topo: os outros botões ficam só com o ícone antes de apertar */
+@media (max-width:1560px){#sino .icoTopo{display:block}#sino .rot{display:none}#sino{padding:4px 8px}.topo:has(#esperaLim:not([hidden])) .tela{display:none}}
+@media (max-width:880px){#btnDir .icoTopo{display:block}#btnDir .rot{display:none}#btnDir{padding:4px 8px}}
+@media (max-width:640px){.usoTopo{padding:2px 6px;align-items:center;font-size:12px}.usoTopo .nm,.usoTopo .quando{display:none}.usoTopo .curto{display:inline}.usoTopo .l2{font-size:10px}}
+@media (max-width:480px){.topo .marca,#btnClaude{display:none}.topo .lado{gap:5px}}
 
 /* ===================================================================== textos inteiros: nada é cortado com reticências, quebra linha */
 .chatItem .n{white-space:normal;align-items:flex-start;overflow:visible}
@@ -1085,7 +1132,7 @@ details.tool summary,details.pensar summary{align-items:flex-start}
 #centro.varios .painel.foco .seloFoco{display:block;position:absolute;top:-11px;left:50%;transform:translateX(-50%);z-index:6;pointer-events:none;
   padding:1px 10px;border-radius:999px;font:600 10.5px/1.5 var(--placa);letter-spacing:.14em;text-transform:uppercase;color:var(--placaTxt);
   background:var(--metal);box-shadow:0 0 0 1px var(--borda),0 0 12px color-mix(in srgb,var(--brilho) 70%,transparent);animation:entraCard .3s ease-out}
-body[data-tema="padrao"] #centro.varios .painel.foco .seloFoco{text-transform:none;letter-spacing:.02em}
+body[data-tema="programador"] #centro.varios .painel.foco .seloFoco{text-transform:none;letter-spacing:.02em}
 /* títulos longos nos popups: quebram linha dentro da caixa */
 .caixaModal h3 .placa,.caixaLogin h2 .placa,.caixaUso h3 .placa{white-space:normal;max-width:100%;overflow-wrap:anywhere;text-align:center;line-height:1.35;padding:3px 14px}
 .caixaModal h3 .placa::before,.caixaModal h3 .placa::after{flex:none}
@@ -1210,14 +1257,14 @@ body[data-tema="claude"] .bulbo.quente{background:#ff8a5c;animation:gira 3s line
 body.ativo[data-tema="claude"] .bulbo:not(.vazio){animation-duration:4s}
 
 /* ---- padrão: barra de progresso de editor, plana e discreta */
-body[data-tema="padrao"] .tubo{width:8px;border:none;border-radius:2px;background:#2d2d30;box-shadow:inset 0 0 0 1px #3c3c3c;
+body[data-tema="programador"] .tubo{width:8px;border:none;border-radius:2px;background:#2d2d30;box-shadow:inset 0 0 0 1px #3c3c3c;
   background-image:repeating-linear-gradient(180deg,transparent 0 calc(10% - 1px),#3c3c3c calc(10% - 1px) 10%)}
-body[data-tema="padrao"] .tubo .nivel{left:0;right:0;border-radius:2px;background:#3794ff;box-shadow:none;transition:height .5s ease,background .3s}
-body[data-tema="padrao"] .tubo .nivel::before{display:none}
-body[data-tema="padrao"] .bulbo{width:14px;height:14px;margin-top:6px;border-radius:3px;background:#3794ff;box-shadow:0 0 0 2px #1e1e1e,0 0 0 3px #3794ff55}
-body[data-tema="padrao"] .bulbo.vazio{background:#3c3c3c;box-shadow:0 0 0 2px #1e1e1e,0 0 0 3px #3c3c3c}
-body[data-tema="padrao"] .bulbo.quente{background:#f14c4c;box-shadow:0 0 0 2px #1e1e1e,0 0 0 3px #f14c4c66;animation:none}
-body:has(.bulbo.quente)[data-tema="padrao"] .tubo .nivel{background:linear-gradient(to top,#cca700 0 55%,#f14c4c 80%)}
+body[data-tema="programador"] .tubo .nivel{left:0;right:0;border-radius:2px;background:#3794ff;box-shadow:none;transition:height .5s ease,background .3s}
+body[data-tema="programador"] .tubo .nivel::before{display:none}
+body[data-tema="programador"] .bulbo{width:14px;height:14px;margin-top:6px;border-radius:3px;background:#3794ff;box-shadow:0 0 0 2px #1e1e1e,0 0 0 3px #3794ff55}
+body[data-tema="programador"] .bulbo.vazio{background:#3c3c3c;box-shadow:0 0 0 2px #1e1e1e,0 0 0 3px #3c3c3c}
+body[data-tema="programador"] .bulbo.quente{background:#f14c4c;box-shadow:0 0 0 2px #1e1e1e,0 0 0 3px #f14c4c66;animation:none}
+body:has(.bulbo.quente)[data-tema="programador"] .tubo .nivel{background:linear-gradient(to top,#cca700 0 55%,#f14c4c 80%)}
 
 /* ---- clássico: tubo de marfim com filetes de ouro, líquido bordô com brilho e bulbo dourado com clave */
 body[data-tema="classico"] .tubo{width:18px;border:1px solid #e6c97a99;border-top:none;border-radius:0 0 6px 6px;
@@ -1284,7 +1331,7 @@ body:has(.bulbo.quente)[data-tema="matrix"] .tubo .nivel::after{animation-durati
 /* ===================================================================== alívio ao compactar / sair da simulação */
 .alivioChat{position:absolute;left:0;right:0;top:0;bottom:0;z-index:7;pointer-events:none;overflow:hidden;--al:var(--brilho)}
 body[data-tema="steampunk"] .alivioChat{--al:#cfeeff}body[data-tema="abismo"] .alivioChat{--al:#6ef0ff}body[data-tema="sintetizador"] .alivioChat{--al:#ff2bd6}
-body[data-tema="zen"] .alivioChat{--al:#f6c2cf}body[data-tema="claude"] .alivioChat{--al:#d97757}body[data-tema="padrao"] .alivioChat{--al:#3794ff}
+body[data-tema="zen"] .alivioChat{--al:#f6c2cf}body[data-tema="claude"] .alivioChat{--al:#d97757}body[data-tema="programador"] .alivioChat{--al:#3794ff}
 body[data-tema="classico"] .alivioChat{--al:#e6c97a}body[data-tema="matrix"] .alivioChat{--al:#00ff41}
 .alOnda{position:absolute;left:0;right:0;height:45%;top:-45%;background:linear-gradient(transparent,color-mix(in srgb,var(--al) 30%,transparent) 70%,color-mix(in srgb,var(--al) 70%,transparent) 96%,transparent);
   animation:alOnda 1.2s cubic-bezier(.5,0,.3,1) forwards}
@@ -1296,7 +1343,7 @@ body[data-tema="classico"] .alivioChat{--al:#e6c97a}body[data-tema="matrix"] .al
 .alTxt{position:absolute;left:50%;top:45%;translate:-50% -50%;white-space:nowrap;font-size:15px;padding:6px 16px;box-shadow:0 0 0 1px #000,0 0 24px var(--al);opacity:0;
   animation:alTxt 2.6s .45s cubic-bezier(.3,1.5,.5,1) forwards}
 @keyframes alTxt{0%{opacity:0;transform:scale(.4)}18%{opacity:1;transform:scale(1.08)}28%{transform:scale(1)}78%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-14px)}}
-body[data-tema="padrao"] .alTxt{font:600 13px "Segoe UI",sans-serif;background:#0e639c;color:#fff;border-radius:3px;box-shadow:0 4px 14px #0008}
+body[data-tema="programador"] .alTxt{font:600 13px "Segoe UI",sans-serif;background:#0e639c;color:#fff;border-radius:3px;box-shadow:0 4px 14px #0008}
 body[data-tema="matrix"] .alTxt{background:#000;color:#7dff9a;border:1px solid #00ff41;font-family:var(--mono)}
 .alP{position:absolute;opacity:0;pointer-events:none;animation:alSobe ease-out forwards;color:var(--al);text-shadow:0 0 8px var(--al);font:700 calc(18px * var(--s)) var(--mono)}
 .alP.vapor,.alP.bolha{bottom:-30px}
@@ -1421,7 +1468,7 @@ body[data-tema="steampunk"] .alTxt{top:calc(45% + 92px);z-index:2}
 .alivioChat:has(.alLinhas) .alTxt{top:calc(45% + 96px)}
 .alProg{position:absolute;left:0;right:0;top:0;height:3px;background:#3794ff22;z-index:3}
 .alProg i{display:block;height:100%;width:0;background:#3794ff;box-shadow:0 0 8px #3794ff;animation:alResumo 1.2s ease-in-out forwards}
-.tema-padrao .alLinhas{top:calc(45% - 30px)}.tema-padrao .alTxt{top:calc(45% + 40px)}
+.tema-programador .alLinhas{top:calc(45% - 30px)}.tema-programador .alTxt{top:calc(45% + 40px)}
 /* clássico: diminuendo */
 .alDimin{width:232px;height:90px;filter:drop-shadow(0 0 10px #e6c97a88)}
 .alGrampo{stroke-dasharray:100;stroke-dashoffset:100;animation:alTraco 1.2s .3s ease-out forwards}
@@ -1490,10 +1537,21 @@ body[data-tema="zen"] .astro .arco{stroke-width:4}
 .caixaConfig>header .placa{flex:1}
 #configCorpo{overflow:auto;padding:16px 22px 22px}
 #configCorpo .leia{font-family:var(--leitura);text-transform:none;letter-spacing:0;line-height:1.5}
+/* áudio no chat e progresso de downloads (voz e atualização) */
+.micro{position:relative}
+.micro.gravando{color:#fff;background:#c2352b;border-color:#ff8a75;animation:micPulso 1.4s ease-in-out infinite}
+.micro.ouvindo{opacity:.65;cursor:progress}
+.micTempo{align-self:center;flex:none;font:600 13px var(--num);color:var(--ambar)}
+@keyframes micPulso{50%{box-shadow:0 0 0 6px #c2352b44}}
+#blocoVoz,#blocoVersao{margin-bottom:22px}
+.baixando{display:flex;align-items:center;gap:12px;margin:8px 0}
+.notasVersao{max-height:300px;overflow:auto;text-align:left;font-family:var(--leitura);text-transform:none;letter-spacing:0}
+@media (prefers-reduced-motion:reduce){.micro.gravando{animation:none}}
 .modos{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:12px 0 18px}
-.modo{border:1px solid var(--linhaCor);border-radius:12px;padding:14px;background:#0003;cursor:pointer;text-align:left;color:var(--texto);font:inherit}
-.modo.on{border-color:var(--latao2);box-shadow:0 0 0 2px var(--latao3),0 0 18px #0008}
-.modo h3{margin:0 0 6px;color:var(--latao1)}
+.modo,.niveis .nivel{border:1px solid var(--linhaCor);border-radius:12px;padding:14px;background:#0003;cursor:pointer;text-align:left;color:var(--texto);font:inherit}
+.modo.on,.niveis .nivel.on{border-color:var(--latao2);box-shadow:0 0 0 2px var(--latao3),0 0 18px #0008}
+.modo h3,.niveis .nivel h3{margin:0 0 6px;color:var(--latao1)}
+.niveis{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:8px 0}
 .modo ul{margin:6px 0 0;padding-left:18px}
 .passos{list-style:none;margin:8px 0 0;padding:0}
 .passos .acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
@@ -1519,6 +1577,20 @@ body[data-tema="zen"] .astro .arco{stroke-width:4}
 .trilha button{width:100%;height:100%;display:grid;grid-template-columns:26px 1fr;grid-template-rows:auto auto auto;column-gap:8px;row-gap:2px;align-items:start;text-align:left;
   padding:8px 10px;border:1px solid var(--linhaCor);border-radius:10px;background:#0003;color:var(--texto);font:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer}
 .trilha button:hover:not(:disabled){border-color:var(--latao3)}
+.trilha li{display:flex;flex-direction:column;gap:6px}
+.trilha li > button[data-ir]{flex:1}
+.trilha .trocaModo{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.trilha .trocaModo button{display:block;height:auto;min-height:34px;padding:6px 8px;text-align:center;font-size:11.5px;line-height:1.2;border:1px solid var(--latao3);border-radius:6px;background:transparent;color:var(--fraco);cursor:pointer}
+.trilha .trocaModo button[aria-pressed="true"]{background:var(--latao2);border-color:var(--latao2);color:#1a1206}
+.trilha .trocaModo button:hover{border-color:var(--latao1);color:var(--latao1)}
+.trilha .trocaModo button[aria-pressed="true"]:hover{color:#1a1206}
+.ghLogin{padding:14px 16px;margin-bottom:14px}
+.ghLogin .ghCod{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:10px 0}
+.ghLogin .ghCod output{font:700 34px/1 var(--leitura);letter-spacing:.14em;color:var(--latao1);padding:10px 16px;border:1px solid var(--latao3);border-radius:8px;user-select:all}
+.ghLogin .ghEspera{color:var(--fraco);font-style:italic}
+.ghLogin .ghSaida{white-space:pre-wrap;font-size:11.5px;color:var(--fraco);margin:6px 0}
+.ghLogin .acoesGh{display:flex;gap:8px;flex-wrap:wrap}
+.ghLogin.erro{border-color:var(--cobre)}
 .trilha button:focus-visible{outline:2px solid var(--latao1);outline-offset:2px}
 .trilha button:disabled{cursor:default;opacity:.55}
 .trilha b{grid-row:1/4;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--latao3);font-size:13px}
@@ -1538,10 +1610,51 @@ body[data-tema="zen"] .astro .arco{stroke-width:4}
 #configCorpo a{color:var(--latao1);text-underline-offset:2px}
 #configCorpo a:hover{color:var(--brilho)}
 #configCorpo .pulsoSec{animation:pulsoSec 1s ease-out;border-radius:10px}
-/* tema-ferro:inicio */
-/* ===================================================================== tema HOMEM DE FERRO (exclusivo do dono; fora da versão dos amigos)
-   Inspirado, sem logotipos nem artes oficiais: armadura em vermelho metálico e dourado, HUD ciano translúcido e reator arc. */
-body[data-tema="ferro"]{
+
+/* ===================================================================== tema PADRÃO (a paleta do Maestro) */
+body[data-tema="padrao"]{
+  --latao1:#f6e2ab;--latao2:#d6a95a;--latao3:#b98a42;--latao4:#5c4322;--cobre:#e07a52;
+  --metal:linear-gradient(#dcb166,#c99a4c);--metalBorda:linear-gradient(#3a5a49,#2b4538);--metalForte:linear-gradient(#e6c07a,#c99a4c);
+  --rebite:none;
+  --texto:#f1e5c8;--texto2:#dcd6bf;--fraco:#a3b5a7;--fraco2:#7d9285;--ambar:#e6bd72;--brilho:#e6bd72;--vidro:#0b1612;
+  --placaTxt:#1a140a;--linhaCor:#2f4b3d;--poco:#0a1511;--sup1:#152820;--sup2:#1c3429;--borda:#2f4b3d;--anel:#2f4b3d;--anel2:#d6a95a;
+  --fundoApp:#0f1c17;--cartao:#152820;--cartaoAberto:#1a3127;--cartaoFoco:#22402f;--painelBg:#11211a;--fosforo:#cfe8d6;--termBg:#0a1511;
+  --orbe1:#fff6dc;--orbe2:#f6e2ab;--orbe3:#d6a95a;--orbe4:#6e4519;--disco1:#1b362a;--disco2:#0b1612;
+  --cabBg:#1a3127;--bolhaU:#2a4a39;--topoBg:#13241c;
+  --trilhoBg:#d6a95a;
+  --centroBg:radial-gradient(ellipse at 50% -10%,#23483766,transparent 60%),#0f1c17;--ladoBg:#13241c;
+  --papel:#172c22;--papel2:#1c3429;--tinta:#f1e5c8;
+}
+body[data-tema="padrao"] .placa{border-radius:6px;box-shadow:none;text-shadow:none}
+body[data-tema="padrao"] .placa::before,body[data-tema="padrao"] .placa::after{display:none}
+body[data-tema="padrao"] .moldura,body[data-tema="padrao"] .painel{border-radius:10px}
+body[data-tema="padrao"] .marca svg{color:#e6bd72;animation:none}
+body[data-tema="padrao"] .vazioChat svg{animation:none}
+body[data-tema="padrao"] .btn{text-shadow:none;box-shadow:none}
+body[data-tema="padrao"] .m.a .bolha{border-color:#2f4b3d;box-shadow:none}
+body[data-tema="padrao"] .m.a .md h3{color:#e6bd72;border-color:#2f4b3d}
+body[data-tema="padrao"] .m.a .md code{color:#f0cf8a;background:#00000038}
+body[data-tema="padrao"] .m.a .md th{background:#22402f;color:#f6e2ab;border-color:#2f4b3d}
+body[data-tema="padrao"] .m.a .md td{border-color:#2f4b3d}
+body[data-tema="padrao"] .m.a .md a{color:#8fd6ae}
+body[data-tema="padrao"] .mostrador.quente{background:#4a1c14;border-color:#e07a52;color:#ffe3d6;text-shadow:none;animation:none}
+body[data-tema="padrao"] .mostrador.quente::before,body[data-tema="padrao"] .mostrador.quente::after{display:none}
+body[data-tema="padrao"] #compactar2.quente,body[data-tema="padrao"] .btn.quente{background:#e07a52;color:#1c0a04;animation:none;box-shadow:0 0 0 2px #f1e5c8}
+body[data-tema="padrao"] .tubo{width:10px;border:none;border-radius:999px;background:#0a1511;box-shadow:inset 0 0 0 1px #2f4b3d}
+body[data-tema="padrao"] .tubo .nivel{left:0;right:0;border-radius:999px;background:linear-gradient(to top,#5fbf8a,#d6a95a);box-shadow:none}
+body[data-tema="padrao"] .tubo .nivel::before{display:none}
+body[data-tema="padrao"] .bulbo{width:18px;height:18px;margin-top:5px;border-radius:50%;background:#5fbf8a;box-shadow:0 0 0 3px #13241c,0 0 0 4px #5fbf8a66}
+body[data-tema="padrao"] .bulbo.vazio{background:#2f4b3d;box-shadow:0 0 0 3px #13241c,0 0 0 4px #2f4b3d}
+body[data-tema="padrao"] .bulbo.quente{background:#e07a52;box-shadow:0 0 0 3px #13241c,0 0 0 4px #e07a5288;animation:none}
+body:has(.bulbo.quente)[data-tema="padrao"] .tubo .nivel{background:linear-gradient(to top,#d6a95a 0 45%,#e07a52 80%)}
+body[data-tema="padrao"] .alivioChat,.tema-padrao{--al:#e6bd72}
+body[data-tema="padrao"] .bordaErro{filter:hue-rotate(18deg)}
+.tema-padrao .alLinhas{top:calc(45% - 30px)}.tema-padrao .alTxt{top:calc(45% + 40px)}
+.astro .batutaPonta{filter:drop-shadow(0 0 5px currentColor)}
+
+/* ===================================================================== tema REATOR
+   Armadura em vermelho metálico e dourado, visor ciano translúcido e um reator de bobinas. */
+body[data-tema="reator"]{
   --latao1:#ffe7a3;--latao2:#f2c14e;--latao3:#c8902a;--latao4:#6b4512;--cobre:#e0342f;
   --metal:linear-gradient(180deg,#f06a5e 0%,#c4161c 34%,#8c0d12 62%,#cf342c 100%);
   --metalBorda:linear-gradient(145deg,#ffe7a3,#d9a53a 20%,#7a1015 46%,#c4161c 60%,#e0b24a 78%,#6b4512);
@@ -1559,41 +1672,41 @@ body[data-tema="ferro"]{
   --ladoBg:linear-gradient(180deg,#0000,#0008),repeating-linear-gradient(135deg,#0c1118 0 3px,#10161f 3px 6px),#0b0f16;
   --papel:#0c1a28;--papel2:#08121d;--tinta:#e2f4ff;
 }
-body[data-tema="ferro"] .placa{text-shadow:0 1px 0 #3a0004,0 0 6px #ff4a3d55;box-shadow:inset 0 1px 0 #ffb4a6,inset 0 -1px 0 #4a0508,0 2px 3px #000b,0 0 0 1px #f2c14e99}
-body[data-tema="ferro"] .placa::before,body[data-tema="ferro"] .placa::after{background:radial-gradient(circle,#ffffff 0 20%,#5ff3ff 45%,#0e7f99 80%);box-shadow:0 0 5px #5ff3ff}
-body[data-tema="ferro"] .btn{text-shadow:0 1px 0 #3a0004;box-shadow:inset 0 1px 0 #ffb4a6,inset 0 -2px 0 #4a0508,0 2px 0 #6b4512,0 3px 6px #0009}
-body[data-tema="ferro"] .btn::after{background:linear-gradient(100deg,transparent,#bff9ffaa,transparent)}
-body[data-tema="ferro"] .marca svg{color:#5ff3ff;filter:drop-shadow(0 0 5px #5ff3ff);animation:ferroPulso 2.6s ease-in-out infinite}
+body[data-tema="reator"] .placa{text-shadow:0 1px 0 #3a0004,0 0 6px #ff4a3d55;box-shadow:inset 0 1px 0 #ffb4a6,inset 0 -1px 0 #4a0508,0 2px 3px #000b,0 0 0 1px #f2c14e99}
+body[data-tema="reator"] .placa::before,body[data-tema="reator"] .placa::after{background:radial-gradient(circle,#ffffff 0 20%,#5ff3ff 45%,#0e7f99 80%);box-shadow:0 0 5px #5ff3ff}
+body[data-tema="reator"] .btn{text-shadow:0 1px 0 #3a0004;box-shadow:inset 0 1px 0 #ffb4a6,inset 0 -2px 0 #4a0508,0 2px 0 #6b4512,0 3px 6px #0009}
+body[data-tema="reator"] .btn::after{background:linear-gradient(100deg,transparent,#bff9ffaa,transparent)}
+body[data-tema="reator"] .marca svg{color:#5ff3ff;filter:drop-shadow(0 0 5px #5ff3ff);animation:ferroPulso 2.6s ease-in-out infinite}
 @keyframes ferroPulso{50%{filter:drop-shadow(0 0 12px #5ff3ff) brightness(1.25)}}
-body[data-tema="ferro"] .apelido{border-bottom:1px dotted #5ff3ff88;cursor:help}
-body[data-tema="ferro"] .m.u .bolha{border-color:#c8902a}
-body[data-tema="ferro"] .m.a .bolha{border-color:#1f6f86;box-shadow:inset 0 0 0 1px #5ff3ff14,inset 0 0 26px #2ad4ff18,0 0 14px #2ad4ff14,0 4px 12px #000a}
-body[data-tema="ferro"] .m.a .bolha::before{content:"";position:absolute;left:-1px;top:-1px;width:14px;height:14px;border-left:2px solid #5ff3ff;border-top:2px solid #5ff3ff;border-radius:3px 0 0 0;opacity:.8;pointer-events:none}
-body[data-tema="ferro"] .m.a .md h3{color:#f2c14e;border-color:#1f4a5c}
-body[data-tema="ferro"] .m.a .md code{color:#9ff4ff;background:#2ad4ff14}
-body[data-tema="ferro"] .m.a .md th{background:#3a0a0e;color:#ffe7a3;border-color:#5a1a1e}
-body[data-tema="ferro"] .m.a .md td{border-color:#1d3a4a}
-body[data-tema="ferro"] .m.a .md a{color:#5ff3ff}
-body[data-tema="ferro"] .mostrador.quente{background:radial-gradient(circle at 50% 40%,#5a0a0e,#1a0204);border-color:#ff4a3d;color:#ffe2dc;text-shadow:0 0 6px #ff4a3d}
-body[data-tema="ferro"] .mostrador.quente::before,body[data-tema="ferro"] .mostrador.quente::after{background:radial-gradient(circle,#bff9ffcc,#5ff3ff00 70%)}
-body[data-tema="ferro"] #compactar2.quente,body[data-tema="ferro"] .btn.quente{background:radial-gradient(circle at 35% 28%,#ffffff,#9ff4ff 30%,#1aa8cc 62%,#0b3a4a 92%);color:#03151d;text-shadow:none;border-color:#0b3a4a}
-body[data-tema="ferro"] .usoIco{animation:usoPulsa 1.4s ease-in-out infinite}
+body[data-tema="reator"] .apelido{border-bottom:1px dotted #5ff3ff88;cursor:help}
+body[data-tema="reator"] .m.u .bolha{border-color:#c8902a}
+body[data-tema="reator"] .m.a .bolha{border-color:#1f6f86;box-shadow:inset 0 0 0 1px #5ff3ff14,inset 0 0 26px #2ad4ff18,0 0 14px #2ad4ff14,0 4px 12px #000a}
+body[data-tema="reator"] .m.a .bolha::before{content:"";position:absolute;left:-1px;top:-1px;width:14px;height:14px;border-left:2px solid #5ff3ff;border-top:2px solid #5ff3ff;border-radius:3px 0 0 0;opacity:.8;pointer-events:none}
+body[data-tema="reator"] .m.a .md h3{color:#f2c14e;border-color:#1f4a5c}
+body[data-tema="reator"] .m.a .md code{color:#9ff4ff;background:#2ad4ff14}
+body[data-tema="reator"] .m.a .md th{background:#3a0a0e;color:#ffe7a3;border-color:#5a1a1e}
+body[data-tema="reator"] .m.a .md td{border-color:#1d3a4a}
+body[data-tema="reator"] .m.a .md a{color:#5ff3ff}
+body[data-tema="reator"] .mostrador.quente{background:radial-gradient(circle at 50% 40%,#5a0a0e,#1a0204);border-color:#ff4a3d;color:#ffe2dc;text-shadow:0 0 6px #ff4a3d}
+body[data-tema="reator"] .mostrador.quente::before,body[data-tema="reator"] .mostrador.quente::after{background:radial-gradient(circle,#bff9ffcc,#5ff3ff00 70%)}
+body[data-tema="reator"] #compactar2.quente,body[data-tema="reator"] .btn.quente{background:radial-gradient(circle at 35% 28%,#ffffff,#9ff4ff 30%,#1aa8cc 62%,#0b3a4a 92%);color:#03151d;text-shadow:none;border-color:#0b3a4a}
+body[data-tema="reator"] .usoIco{animation:usoPulsa 1.4s ease-in-out infinite}
 /* termômetro: célula de energia com segmentos ciano e um mini reator arc no lugar do bulbo */
-body[data-tema="ferro"] .tubo{width:16px;border:1px solid #f2c14e88;border-top:none;border-radius:0 0 3px 3px;background:repeating-linear-gradient(0deg,#0a1a24 0 5px,#03070c 5px 7px);box-shadow:inset 0 0 8px #000,0 0 10px #2ad4ff22}
-body[data-tema="ferro"] .tubo .nivel{left:2px;right:2px;border-radius:1px;background:repeating-linear-gradient(0deg,transparent 0 5px,#03070ccc 5px 7px),linear-gradient(to top,#0e7f99,#2ad4ff 55%,#d8fcff);box-shadow:0 0 12px #2ad4ffaa}
-body[data-tema="ferro"] .tubo .nivel::before{display:none}
-body:has(.bulbo.quente)[data-tema="ferro"] .tubo .nivel{background:repeating-linear-gradient(0deg,transparent 0 5px,#03070ccc 5px 7px),linear-gradient(to top,#8c0d12,#ff4a3d 60%,#ffd27a);box-shadow:0 0 14px #ff4a3dcc;animation:ferroCarga .5s steps(2) infinite}
+body[data-tema="reator"] .tubo{width:16px;border:1px solid #f2c14e88;border-top:none;border-radius:0 0 3px 3px;background:repeating-linear-gradient(0deg,#0a1a24 0 5px,#03070c 5px 7px);box-shadow:inset 0 0 8px #000,0 0 10px #2ad4ff22}
+body[data-tema="reator"] .tubo .nivel{left:2px;right:2px;border-radius:1px;background:repeating-linear-gradient(0deg,transparent 0 5px,#03070ccc 5px 7px),linear-gradient(to top,#0e7f99,#2ad4ff 55%,#d8fcff);box-shadow:0 0 12px #2ad4ffaa}
+body[data-tema="reator"] .tubo .nivel::before{display:none}
+body:has(.bulbo.quente)[data-tema="reator"] .tubo .nivel{background:repeating-linear-gradient(0deg,transparent 0 5px,#03070ccc 5px 7px),linear-gradient(to top,#8c0d12,#ff4a3d 60%,#ffd27a);box-shadow:0 0 14px #ff4a3dcc;animation:ferroCarga .5s steps(2) infinite}
 @keyframes ferroCarga{50%{filter:brightness(1.4)}}
-body[data-tema="ferro"] .escala span{color:#7fdcef}
-body[data-tema="ferro"] .escala span::before{background:#7fdcef}
-body[data-tema="ferro"] .bulbo{background:radial-gradient(circle,#ffffff 0 16%,#d8fcff 24%,#2ad4ff 38%,#0b3a4a 52%,#061019 56% 64%,#2ad4ff 66% 71%,#061019 74%);
+body[data-tema="reator"] .escala span{color:#7fdcef}
+body[data-tema="reator"] .escala span::before{background:#7fdcef}
+body[data-tema="reator"] .bulbo{background:radial-gradient(circle,#ffffff 0 16%,#d8fcff 24%,#2ad4ff 38%,#0b3a4a 52%,#061019 56% 64%,#2ad4ff 66% 71%,#061019 74%);
   box-shadow:0 0 0 2px #f2c14e,0 0 0 3px #3a0a0e,0 0 16px #2ad4ffaa;animation:ferroBulbo 2.6s ease-in-out infinite}
 @keyframes ferroBulbo{50%{box-shadow:0 0 0 2px #f2c14e,0 0 0 3px #3a0a0e,0 0 26px 6px #5ff3ffcc;filter:brightness(1.15)}}
-body[data-tema="ferro"] .bulbo.vazio{background:radial-gradient(circle,#55646e 0 18%,#24323c 40%,#0b1218 56% 64%,#2a3a44 66% 71%,#0b1218 74%);box-shadow:0 0 0 2px #6b4512,0 0 0 3px #000;animation:none}
-body[data-tema="ferro"] .bulbo.quente{background:radial-gradient(circle,#ffffff 0 14%,#ffc0b0 24%,#ff4a3d 40%,#5a0a0e 54%,#1a0204 56% 64%,#ff4a3d 66% 71%,#1a0204 74%);animation:ferroFalha .8s steps(2) infinite}
+body[data-tema="reator"] .bulbo.vazio{background:radial-gradient(circle,#55646e 0 18%,#24323c 40%,#0b1218 56% 64%,#2a3a44 66% 71%,#0b1218 74%);box-shadow:0 0 0 2px #6b4512,0 0 0 3px #000;animation:none}
+body[data-tema="reator"] .bulbo.quente{background:radial-gradient(circle,#ffffff 0 14%,#ffc0b0 24%,#ff4a3d 40%,#5a0a0e 54%,#1a0204 56% 64%,#ff4a3d 66% 71%,#1a0204 74%);animation:ferroFalha .8s steps(2) infinite}
 @keyframes ferroFalha{0%{box-shadow:0 0 0 2px #f2c14e,0 0 0 3px #3a0a0e,0 0 24px 4px #ff4a3dcc}50%{box-shadow:0 0 0 2px #ff4a3d,0 0 0 3px #3a0a0e,0 0 8px #ff4a3d66;filter:brightness(.7)}}
-body.ativo[data-tema="ferro"] .bulbo:not(.vazio):not(.quente){animation-duration:1.3s}
-body[data-tema="ferro"] .termometro.aliviando{animation:ferroTermoAlivio 1.8s ease-out}
+body.ativo[data-tema="reator"] .bulbo:not(.vazio):not(.quente){animation-duration:1.3s}
+body[data-tema="reator"] .termometro.aliviando{animation:ferroTermoAlivio 1.8s ease-out}
 @keyframes ferroTermoAlivio{0%{filter:hue-rotate(-160deg) brightness(1.3)}40%{filter:brightness(1.6) drop-shadow(0 0 12px #5ff3ff)}100%{filter:none}}
 /* visor do topo: HUD */
 .tRespira{animation-name:ferroRespira;animation-direction:alternate;animation-timing-function:ease-in-out!important}
@@ -1601,14 +1714,18 @@ body[data-tema="ferro"] .termometro.aliviando{animation:ferroTermoAlivio 1.8s ea
 .tVarre{transform-box:view-box!important;animation-name:ferroVarre}
 @keyframes ferroVarre{from{transform:translateX(-4px)}to{transform:translateX(262px)}}
 .alertaHud{display:none}
-body:has(.painel.critico)[data-tema="ferro"] .alertaHud{display:inline;animation:ferroAlertaTela 1s steps(1) infinite}
+body:has(.painel.critico)[data-tema="reator"] .alertaHud{display:inline;animation:ferroAlertaTela 1s steps(1) infinite}
 @keyframes ferroAlertaTela{50%{opacity:.35}}
 @keyframes ferroAviso{50%{border-color:#ff4a3d55;box-shadow:0 0 6px #ff4a3d44,inset 0 0 6px #ff4a3d22}}
-body:has(.painel.critico)[data-tema="ferro"] .tela{--vel:.3;box-shadow:0 0 0 1px #000,0 0 22px 4px #ff4a3daa,inset 0 0 14px #000}
+body:has(.painel.critico)[data-tema="reator"] .tela{--vel:.3;box-shadow:0 0 0 1px #000,0 0 22px 4px #ff4a3daa,inset 0 0 14px #000}
 /* roda de agentes: HUD, reator arc no centro e repulsores de quem trabalha */
 .astro .hudGira{transform-origin:150px 150px;animation:gira 40s linear infinite}
 .astro .hudGiraV{transform-origin:150px 150px;animation:giraVolta 18s linear infinite}
-.astro .reatorBobinas{transform-origin:150px 150px;animation:gira 30s linear infinite}
+.astro .bobina.viva{animation:reatorCarga 1.6s ease-in-out infinite}
+.astro .bobina.viva>path{filter:drop-shadow(0 0 6px currentColor)}
+@keyframes reatorCarga{0%,100%{opacity:.72}45%{opacity:1}}
+.astro .reatorFluxo{stroke-dasharray:3 16;animation:reatorFluxo 1.1s linear infinite;filter:drop-shadow(0 0 3px #bff9ff)}
+@keyframes reatorFluxo{to{stroke-dashoffset:-38}}
 .astro .reatorHalo{transform-origin:150px 150px;animation:ferroHalo 2.6s ease-in-out infinite}
 .astro .reatorHalo.vivo{animation-duration:1.1s}
 @keyframes ferroHalo{50%{transform:scale(1.12);opacity:.85}}
@@ -1616,7 +1733,7 @@ body:has(.painel.critico)[data-tema="ferro"] .tela{--vel:.3;box-shadow:0 0 0 1px
 @keyframes ferroNucleo{50%{opacity:.7}}
 .astro .repulsorOnda{animation:ferroOnda 1.4s ease-out infinite}
 @keyframes ferroOnda{0%{transform:scale(1);opacity:.9}100%{transform:scale(2.6);opacity:0}}
-body[data-tema="ferro"] .astro .arco{filter:drop-shadow(0 0 3px currentColor)}
+body[data-tema="reator"] .astro .arco{filter:drop-shadow(0 0 3px currentColor)}
 /* sobrecarga (≥ 90%): alerta de HUD na área das mensagens */
 .hudVinheta{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,#ff1a1a40 80%,#ff1a1a88 100%);animation:alertaPulso 1.2s ease-in-out infinite}
 .hudGrade{position:absolute;inset:0;opacity:.5;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66v34' fill='none' stroke='%23ff4a3d' stroke-opacity='.18'/%3E%3C/svg%3E");
@@ -1636,7 +1753,7 @@ body[data-tema="ferro"] .astro .arco{filter:drop-shadow(0 0 3px currentColor)}
 .hudAviso b{font-size:16px;letter-spacing:.14em;color:#ff6a5a;text-shadow:0 0 8px #ff4a3d}
 .hudAviso span{font-size:11px;letter-spacing:.1em;color:#ffd2c8}
 /* alívio (Desviar energia): o reator estabiliza */
-body[data-tema="ferro"] .alivioChat,.tema-ferro{--al:#5ff3ff}
+body[data-tema="reator"] .alivioChat,.tema-reator{--al:#5ff3ff}
 .alHud{position:absolute;left:50%;top:45%;width:240px;height:240px;margin:-120px;border-radius:50%;border:1px dashed #5ff3ff88;opacity:0;animation:ferroHud 2.6s .2s ease-out forwards}
 @keyframes ferroHud{0%{opacity:0;transform:scale(.4) rotate(0)}25%{opacity:.9}100%{opacity:0;transform:scale(1.35) rotate(120deg)}}
 .alReator{width:136px;height:136px;filter:drop-shadow(0 6px 14px #000c) drop-shadow(0 0 16px #ff4a3d88);animation:alMano 3.1s ease-out forwards,ferroReatorBrilho 1.6s .3s ease-in-out forwards}
@@ -1649,13 +1766,13 @@ body[data-tema="ferro"] .alivioChat,.tema-ferro{--al:#5ff3ff}
 .alPot.ok{color:#9ff4ff;border-color:#5ff3ff88;background:#03151dcc;text-shadow:0 0 10px #2ad4ff}
 .alFaixa{position:absolute;left:50%;top:45%;width:3px;height:90px;margin-left:-1.5px;transform-origin:50% 0;rotate:var(--a);background:linear-gradient(#bff9ff,transparent);opacity:0;animation:ferroFaixa .9s ease-out forwards}
 @keyframes ferroFaixa{0%{opacity:0;transform:translateY(40px) scaleY(.2)}30%{opacity:.9}100%{opacity:0;transform:translateY(110px) scaleY(1)}}
-.tema-ferro .alAnel{animation-delay:1.05s}.tema-ferro .alAnel.b{animation-delay:1.3s}
+.tema-reator .alAnel{animation-delay:1.05s}.tema-reator .alAnel.b{animation-delay:1.3s}
 @media (prefers-reduced-motion:reduce){
-  .hudVinheta,.hudVarre,.hudCanto,.hudAlvo,.hudAviso,.alHud,.alFaixa,.alPot,.astro .hudGira,.astro .hudGiraV,.astro .reatorBobinas,.astro .reatorHalo,.astro .reatorNucleo,.astro .repulsorOnda{animation:none!important}
+  .hudVinheta,.hudVarre,.hudCanto,.hudAlvo,.hudAviso,.alHud,.alFaixa,.alPot,.astro .hudGira,.astro .hudGiraV,.astro .bobina,.astro .reatorFluxo,.astro .reatorHalo,.astro .reatorNucleo,.astro .repulsorOnda{animation:none!important}
   .hudVarre,.hudAlvo,.alHud,.alFaixa,.astro .repulsorOnda{display:none}
-  body[data-tema="ferro"] .marca svg,body[data-tema="ferro"] .bulbo,body[data-tema="ferro"] .tubo .nivel{animation:none!important}
+  body[data-tema="reator"] .marca svg,body[data-tema="reator"] .bulbo,body[data-tema="reator"] .tubo .nivel{animation:none!important}
 }
-/* tema-ferro:fim */
+
 /* ===================================================================== limite de uso: espera e retomada automática */
 .estadoTxt.aguardando{color:var(--ambar)}
 .st.aguardando{animation:esperaLim 2.6s ease-in-out infinite}

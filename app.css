@@ -6,12 +6,12 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--fundo
 .bTopo{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:8px 4px 10px;
   background:linear-gradient(var(--fundoApp) 70%,transparent)}
 .bTopo .placa{font-size:17px;padding:6px 14px}
-.bTopo .bMarca{width:24px;height:24px;flex:none;display:grid;color:var(--latao4)}
+.bTopo .bMarca{width:24px;height:24px;flex:none;display:grid;color:var(--placaTxt)}
 .bMenuBt{padding:0}
 .bTopo .bMarca svg{width:100%;height:100%;animation:gira 30s linear infinite}
 .bTopo .esp{flex:1}
 .bIb{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;cursor:pointer;
-  border:1px solid var(--latao3);background:var(--metal);color:var(--latao4);box-shadow:0 2px 6px #0007}
+  border:1px solid var(--latao3);background:var(--metal);color:var(--placaTxt);box-shadow:0 2px 6px #0007}
 .bIb svg{width:20px;height:20px}
 .bIb.girando svg{animation:gira 1s linear infinite}
 .bCard{display:block;margin:10px 0;padding:14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--latao3) 60%,transparent);
@@ -192,8 +192,8 @@ input.bCampo{min-height:44px}
 /* nos guias, o título da etapa seguinte não encosta no botão de cima */
 .bModal .bBtn+h3,.bModal .bBtn+p.bSub,.bModal a.bBtn+p.bSub{margin-top:14px}
 /* padrão e matrix: ícones do topo e o X do menu sumiam (azul sobre azul, verde-escuro sobre preto); o tema não usa maiúsculas, nem nos itens do menu */
-body[data-tema="padrao"] .bIb,body[data-tema="matrix"] .bIb{color:var(--placaTxt)}
-body[data-tema="padrao"] .bItem,body[data-tema="padrao"] .bAbas button{text-transform:none;letter-spacing:0}
+body[data-tema="programador"] .bIb,body[data-tema="matrix"] .bIb{color:var(--placaTxt)}
+body[data-tema="programador"] .bItem,body[data-tema="programador"] .bAbas button{text-transform:none;letter-spacing:0}
 /* área segura também nas laterais (celular deitado, com recorte da câmera do lado) */
 body{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
 .bFab{right:calc(env(safe-area-inset-right) + 16px)}
@@ -226,9 +226,9 @@ body[data-tema="sintetizador"] .bTermo.alto .bBarra i,body[data-tema="sintetizad
 body[data-tema="zen"] .bTermo .bBarra i{background:linear-gradient(90deg,#4f7a3d,#9ccc7a);animation:bEnche 1.6s ease-out both}
 body[data-tema="zen"] .bTermo .bBarra i::after{animation-duration:5s;opacity:.6}
 body[data-tema="claude"] .bTermo .bBarra i{background:linear-gradient(90deg,#c15f3c,#d97757 60%,#e8a07f)}
-body[data-tema="padrao"] .bTermo .bBarra i{background:#3794ff;animation:bEnche .5s ease both}
-body[data-tema="padrao"] .bTermo .bBarra i::after{display:none}
-body[data-tema="padrao"] .bTermo.alto .bBarra i{background:linear-gradient(90deg,#cca700 0 55%,#f14c4c 80%)}
+body[data-tema="programador"] .bTermo .bBarra i{background:#3794ff;animation:bEnche .5s ease both}
+body[data-tema="programador"] .bTermo .bBarra i::after{display:none}
+body[data-tema="programador"] .bTermo.alto .bBarra i{background:linear-gradient(90deg,#cca700 0 55%,#f14c4c 80%)}
 body[data-tema="classico"] .bTermo .bBarra i{background:linear-gradient(0deg,#3a0408,#a3142a 40%,#e8607a 55%,#8a1020 70%,#3a0408);box-shadow:0 0 10px #c0392b88}
 body[data-tema="classico"] .bTermo .bBarra i::after{background:linear-gradient(90deg,transparent 0 40%,#ffe0a855 50%,transparent 60%) 0 0/300% 100%;animation:bOuro 4s ease-in-out infinite}
 @keyframes bOuro{from{background-position:100% 0}to{background-position:-200% 0}}
@@ -298,15 +298,13 @@ button.bCard.comLimite{border-color:var(--brilho,#ffb547)}
   background:var(--cartaoAberto,#1b1a17);border:1px solid #7fe3a5;box-shadow:0 6px 22px #000b,0 0 14px #7fe3a544;transition:opacity .25s,transform .25s}
 #bToast.on{opacity:1;transform:translate(-50%,0)}
 /* padrão e matrix: o tema não usa maiúsculas nem espaçamento largo */
-body[data-tema="padrao"] .bLimite,body[data-tema="matrix"] .bLimite,body[data-tema="padrao"] .bLimFaixa,body[data-tema="matrix"] .bLimFaixa{text-transform:none;letter-spacing:0}
+body[data-tema="programador"] .bLimite,body[data-tema="matrix"] .bLimite,body[data-tema="programador"] .bLimFaixa,body[data-tema="matrix"] .bLimFaixa{text-transform:none;letter-spacing:0}
 /* temas claros (steampunk, claude, clássico): o selo sobre a placa e o texto da faixa mantêm contraste */
 body[data-tema="classico"] .bLimite,body[data-tema="classico"] .bLimFaixa{border-color:var(--latao2)}
 body[data-tema="zen"] .bLimite{border-radius:6px}
 body[data-tema="sintetizador"] .bLimite,body[data-tema="sintetizador"] .bLimFaixa{box-shadow:0 0 10px #ff2bd666}
-/* tema-ferro:inicio */
-body[data-tema="ferro"] .bLimite,body[data-tema="ferro"] .bLimFaixa{box-shadow:0 0 10px #5ff3ff66,inset 0 0 8px #5ff3ff22}
-body[data-tema="ferro"] .bLimite.livre,body[data-tema="ferro"] .bLimFaixa.livre{box-shadow:0 0 12px #7fe3a5aa,inset 0 0 8px #7fe3a522}
-/* tema-ferro:fim */
+body[data-tema="reator"] .bLimite,body[data-tema="reator"] .bLimFaixa{box-shadow:0 0 10px #5ff3ff66,inset 0 0 8px #5ff3ff22}
+body[data-tema="reator"] .bLimite.livre,body[data-tema="reator"] .bLimFaixa.livre{box-shadow:0 0 12px #7fe3a5aa,inset 0 0 8px #7fe3a522}
 @media (prefers-reduced-motion:reduce){.bLimite,.bLimite svg .pt,.bLimFaixa,.bLimFaixa svg .pt,.bBtn.bContinuar,.bLimBarra i,#bToast{animation:none!important;transition:none!important}}
 /* a roda continua girando mesmo com "reduzir animações" (a economia de energia do Android liga isso sozinha):
    o giro é lento e é o sinal de que o Maestro está vivo; os efeitos de alerta continuam desligados */

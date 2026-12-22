@@ -36,6 +36,10 @@ function md(src){
 }
 
 const TEMAS = {
+  padrao: {nome:"Padrão", desc:"As cores do Maestro sem enfeites: verde de veludo, latão e marfim. Leve e fácil de ler.", term:"Terminal",
+    alerta:{l1:"Contexto", l2:"alto", acao:"Compactar", verbo:"compactar", tela:"Contexto quase cheio"},
+    amostra:"linear-gradient(135deg,#f6e2ab,#d6a95a 35%,#1b362a 36%,#0f1c17 70%,#5fbf8a 71%)", cor:"#0f1c17",
+    marca:`<path d="M4 19L8 5.5L12 15.5L16 5.5L20 19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4" cy="19" r="2.7" fill="currentColor"/>`},
   steampunk: {nome:"Steampunk", desc:"Latão rebitado, engrenagens, veludo verde e lâmpadas de filamento.", term:"Telégrafo",
     alerta:{l1:"Super-", l2:"aquecido", acao:"Resfriar", verbo:"resfriar", tela:"Caldeira no limite"},
     amostra:"linear-gradient(135deg,#f6e2ab,#a87834 35%,#13281f 36%,#0e1d17 70%,#2a1806 71%)", cor:"#13281f",
@@ -56,7 +60,7 @@ const TEMAS = {
     alerta:{l1:"Contexto", l2:"no fim", acao:"/compact", verbo:"compactar", tela:"Auto-compact iminente"},
     amostra:"linear-gradient(135deg,#faf9f5,#d97757 35%,#262624 36%,#1f1e1d 70%,#e8a87c 71%)", cor:"#262624",
     marca:`<g stroke="currentColor" stroke-width="2.3" stroke-linecap="round">${[0,30,60,90,120,150].map((a, i) => `<line x1="12" y1="${i % 2 ? 4.5 : 2.5}" x2="12" y2="${i % 2 ? 19.5 : 21.5}" transform="rotate(${a} 12 12)"/>`).join("")}</g>`},
-  padrao: {nome:"Padrão", desc:"Editor de código comum: cinza escuro, azul, letras normais e sem enfeites.", term:"Terminal",
+  programador: {nome:"Programador", desc:"Editor de código comum: cinza escuro, azul, letras normais e sem enfeites.", term:"Terminal",
     alerta:{l1:"Contexto", l2:"alto", acao:"Compactar", verbo:"compactar", tela:"Buffer quase cheio"},
     amostra:"linear-gradient(135deg,#4fc1ff,#007acc 35%,#252526 36%,#1e1e1e 70%,#ce9178 71%)", cor:"#1e1e1e",
     marca:`<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`},
@@ -68,13 +72,13 @@ const TEMAS = {
     alerta:{l1:"Déjà", l2:"vu", acao:"Desconectar", verbo:"desconectar", tela:"System failure"},
     amostra:"linear-gradient(135deg,#b6ffc7,#00ff41 35%,#020d05 36%,#000 70%,#00b82e 71%)", cor:"#000000",
     marca:`<g stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 3v4M5 10v3M5 16v5" /><path d="M12 3v2M12 8v6M12 17v4"/><path d="M19 3v6M19 12v2M19 17v4"/></g>`},
-  /* tema-ferro:inicio */ferro: {nome:"Homem de Ferro", desc:"Vermelho metálico e dourado, HUD ciano e reator arc. Agentes com nomes de armaduras; os chats falam como o J.A.R.V.I.S.", term:"Oficina",
+  reator: {nome:"Reator", desc:"Armadura vermelha e dourada, visor ciano e um reator que acende uma bobina para cada agente trabalhando.", /* tema-ferro:inicio */nome:"Homem de Ferro", desc:"Armadura vermelha e dourada, visor ciano e o reator que acende com os agentes. Eles ganham nomes de armaduras; os chats falam como o J.A.R.V.I.S.",/* tema-ferro:fim */ term:"Oficina",
     alerta:{l1:"Potência", l2:"crítica", acao:"Desviar energia", verbo:"desviar energia", tela:"Reator em sobrecarga"},
     amostra:"linear-gradient(135deg,#ffe7a3,#f2c14e 30%,#c4161c 31%,#7a0f12 66%,#5ff3ff 67%,#0b3a4a)", cor:"#05080d",
     marca:`<circle cx="12" cy="12" r="9.6" fill="none" stroke="currentColor" stroke-width="1.8"/><g stroke="currentColor" stroke-width="2.4">${[0,36,72,108,144,180,216,252,288,324].map(a => `<line x1="12" y1="4.4" x2="12" y2="7" transform="rotate(${a} 12 12)"/>`).join("")}</g><circle cx="12" cy="12" r="3.4" fill="currentColor"/>`},
-  /* tema-ferro:fim */};
+  };
 
-const temaAtual = () => TEMAS[document.body.dataset.tema] ? document.body.dataset.tema : "steampunk";
+const temaAtual = () => TEMAS[document.body.dataset.tema] ? document.body.dataset.tema : "padrao";
 
 const CORES_TEMA = {
   steampunk: ["#ffc861", "#e0a35a", "#c9773f", "#8fd1b0", "#ea7a68", "#a9c6e0", "#e8dcb8", "#b88dd6"],
@@ -82,15 +86,16 @@ const CORES_TEMA = {
   sintetizador: ["#ff2fb9", "#2de2e6", "#f9c80e", "#9d4dff", "#ff6b3d", "#7bff7b", "#ffffff", "#ff9de6"],
   zen: ["#f2a7b8", "#d65a4c", "#d8c48a", "#8fb98a", "#e8dcc8", "#7fa3c4", "#b48ab8", "#e0a36b"],
   claude: ["#d97757", "#e8a87c", "#6a9bcc", "#f0c9a8", "#b9b4a6", "#c96442", "#faf9f5", "#8fb98a"],
-  padrao: ["#4fc1ff", "#dcdcaa", "#c586c0", "#4ec9b0", "#ce9178", "#9cdcfe", "#b5cea8", "#f44747"],
+  padrao: ["#d6a95a", "#5fbf8a", "#f1e5c8", "#e07a52", "#8fc0d0", "#c9a0c0", "#b7c26a", "#f0cf8a"],
+  programador: ["#4fc1ff", "#dcdcaa", "#c586c0", "#4ec9b0", "#ce9178", "#9cdcfe", "#b5cea8", "#f44747"],
   classico: ["#e6c97a", "#c0392b", "#f5ecd7", "#b8913a", "#c9a0a0", "#8fb0c4", "#f0dc9c", "#a8742a"],
   matrix: ["#00ff41", "#7dff9e", "#00e5ff", "#39ff14", "#b6ffc7", "#00b82e", "#ffffff", "#00c832"],
-  /* tema-ferro:inicio */ferro: ["#ff4a3d", "#f2c14e", "#5ff3ff", "#ff8a3d", "#bff9ff", "#e0342f", "#ffe7a3", "#2ad4ff"],/* tema-ferro:fim */};
+  reator: ["#ff4a3d", "#f2c14e", "#5ff3ff", "#ff8a3d", "#bff9ff", "#e0342f", "#ffe7a3", "#2ad4ff"],};
 
 const corAgente = k => { const p = CORES_TEMA[temaAtual()] || CORES_TEMA.steampunk; return p[k % p.length]; };
 
 const APELIDOS = {/* tema-ferro:inicio */
-  ferro: {"planejador": "Mark I", "programador-python": "Mark III", "pesquisador": "Mark XLII", "especialista": "Hulkbuster",
+  reator: {"planejador": "Mark I", "programador-python": "Mark III", "pesquisador": "Mark XLII", "especialista": "Hulkbuster",
     "buscador": "Mark V", "automacao-windows": "War Machine", "analista-dados": "Mark VII", "redator": "Rescue",
     "revisor-texto": "Iron Patriot", "documentador": "Mark XLVI", "gerente-projetos": "Mark L", "editor-video": "Mark LXXXV"},
 /* tema-ferro:fim */};
@@ -167,7 +172,11 @@ function astrolabio(itens, total, ativos = []){
       return `<g><title>${esc(titAg(a.nome))} trabalhando</title>${[0, 1, 2].map(k => `<ellipse class="ondaZen" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="12" ry="9" fill="none" stroke="#6a5a3a" stroke-width="1" style="animation-delay:${k * .9}s;transform-origin:${x.toFixed(1)}px ${y.toFixed(1)}px"/>`).join("")}
         <ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="10" ry="7.5" fill="url(#gPedra)"/><ellipse cx="${(x - 2).toFixed(1)}" cy="${(y - 2.5).toFixed(1)}" rx="4" ry="2" fill="#ffffff22"/>
         <circle cx="${(x + 7).toFixed(1)}" cy="${(y - 6).toFixed(1)}" r="2.6" fill="${a.cor}"/></g>`; }).join("");
-  } else if (tema === "padrao") {
+  } else if (tema === "padrao") {  // o palco: cada agente trabalhando é uma batuta que rege
+    for (let i = 0; i < 48; i++) { const a = i * 7.5 * Math.PI / 180, longo = i % 12 === 0, [x1, y1] = pol(139, a).split(","), [x2, y2] = pol(longo ? 129 : 135, a).split(",");
+      escala += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#d6a95a" stroke-opacity="${longo ? .9 : .4}" stroke-width="${longo ? 1.8 : 1}" stroke-linecap="round"/>`; }
+    fundo = `<circle cx="150" cy="150" r="146" fill="url(#gDisco)" stroke="#d6a95a" stroke-width="1.5"/>`;
+  } else if (tema === "programador") {
     fundo = `<circle cx="150" cy="150" r="140" fill="#1e1e1e" stroke="#3c3c3c" stroke-width="1"/>`;
   } else if (tema === "claude") {
     for (let i = 0; i < 36; i++) { const [x, y] = pol(138, i * Math.PI / 18).split(",");
@@ -184,18 +193,24 @@ function astrolabio(itens, total, ativos = []){
       escala += `<text class="glifoAstro" x="${x}" y="${(+y + 3).toFixed(1)}" text-anchor="middle" font-size="${i % 6 ? 7 : 9}" font-family="monospace" style="fill:#00ff41;opacity:${i % 6 ? .45 : .9};animation-delay:${(i * 97 % 2000)}ms" transform="rotate(${i*7.5} ${x} ${(+y).toFixed(1)})">${"01ｱｲｳｴｵｶｷ"[i % 9]}</text>`; }
     fundo = `<circle cx="150" cy="150" r="147" fill="#000" stroke="#00ff41" stroke-width="1.2" stroke-opacity=".6"/>
       <circle cx="150" cy="150" r="126" fill="none" stroke="#00ff41" stroke-opacity=".25" stroke-dasharray="1 4"/>`;
-  } /* tema-ferro:inicio */else if (tema === "ferro") {  // HUD do traje: escala de mira ciano, aros de mira girando e moldura vermelha e dourada
-    for (let i = 0; i < 60; i++) { const a = i * 6 * Math.PI / 180, longo = i % 5 === 0, [x1, y1] = pol(141, a).split(","), [x2, y2] = pol(longo ? 132 : 137, a).split(",");
-      escala += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#5ff3ff" stroke-opacity="${longo ? .85 : .35}" stroke-width="${longo ? 1.5 : .7}"/>`; }
-    fundo = `<defs><radialGradient id="gHudF"><stop offset="0" stop-color="#0c2a3a"/><stop offset=".72" stop-color="#06121c"/><stop offset="1" stop-color="#03070c"/></radialGradient>
-        <radialGradient id="gReator"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#d8fcff"/><stop offset=".62" stop-color="#2ad4ff"/><stop offset="1" stop-color="#0b3a4a" stop-opacity="0"/></radialGradient></defs>
-      <circle cx="150" cy="150" r="147" fill="url(#gHudF)" stroke="#f2c14e" stroke-width="2.5"/>
-      <circle cx="150" cy="150" r="144" fill="none" stroke="#c4161c" stroke-width="2.2" opacity=".85"/>
-      <g stroke="#5ff3ff" stroke-opacity=".12"><line x1="150" y1="14" x2="150" y2="286"/><line x1="14" y1="150" x2="286" y2="150"/></g>
-      <g class="hudGira"><circle cx="150" cy="150" r="126" fill="none" stroke="#5ff3ff" stroke-opacity=".4" stroke-width="1" stroke-dasharray="46 10 6 10"/></g>
-      <g class="hudGiraV"><path d="M150 30A120 120 0 0 1 254 90" fill="none" stroke="#5ff3ff" stroke-opacity=".6" stroke-width="2"/><path d="M150 270A120 120 0 0 1 46 210" fill="none" stroke="#5ff3ff" stroke-opacity=".6" stroke-width="2"/>
-        <path d="M252 88l6-3M48 212l-6 3" stroke="#f2c14e" stroke-width="2"/></g>`;
-  } /* tema-ferro:fim */else {  // sintetizador (e qualquer tema novo): escala de neon
+  } else if (tema === "reator") {  // o reator: carcaça de metal, 10 bobinas de cobre; cada agente trabalhando acende as dele e manda energia ao núcleo
+    const n = ativos.length, g = Math.PI / 180;
+    const bobina = i => { const m = i * 36 * g, a1 = m - 13.5 * g, a2 = m + 13.5 * g, a3 = m + 11 * g, a4 = m - 11 * g, ag = n ? ativos[i % n] : null, cor = ag ? ag.cor : "#2ad4ff";
+      const corpo = `M${pol(141, a1)}A141 141 0 0 1 ${pol(141, a2)}L${pol(117, a3)}A117 117 0 0 0 ${pol(117, a4)}Z`;
+      return `<g class="bobina ${ag ? "viva" : ""}" style="animation-delay:-${((i * 7 % 10) * .16).toFixed(2)}s">${ag ? `<title>${esc(titAg(ag.nome))} trabalhando</title>` : ""}
+        <path d="${corpo}" fill="${ag ? "#a5f3ff" : "#2ad4ff"}" fill-opacity="${ag ? .95 : .2}" stroke="${ag ? "#f2feff" : "#2ad4ff"}" stroke-opacity="${ag ? .95 : .45}" stroke-width="1.2" stroke-linejoin="round" color="#2ad4ff"/>
+        ${[-7.5, -2.5, 2.5, 7.5].map(d => `<line x1="${pol(142.5, m + d * 1.15 * g).split(",").join('" y1="')}" x2="${pol(115.5, m + d * .95 * g).split(",").join('" y2="')}" stroke="#b8672e" stroke-width="2.6"/><line x1="${pol(142.5, m + (d - .5) * 1.15 * g).split(",").join('" y1="')}" x2="${pol(115.5, m + (d - .5) * .95 * g).split(",").join('" y2="')}" stroke="#ffc48a" stroke-opacity=".7" stroke-width=".7"/>`).join("")}
+        ${ag ? `<path d="M${pol(145, a1)}A145 145 0 0 1 ${pol(145, a2)}" fill="none" stroke="${cor}" stroke-width="3.4" stroke-linecap="round"/>` : ""}</g>`; };
+    fundo = `<defs><radialGradient id="gHudF"><stop offset="0" stop-color="#0d3346"/><stop offset=".6" stop-color="#06141f"/><stop offset="1" stop-color="#03070c"/></radialGradient>
+        <radialGradient id="gReator"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#d8fcff"/><stop offset=".62" stop-color="#2ad4ff"/><stop offset="1" stop-color="#0b3a4a" stop-opacity="0"/></radialGradient>
+        <linearGradient id="gCarcaca" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b97a1"/><stop offset=".35" stop-color="#3a444d"/><stop offset=".6" stop-color="#1b2127"/><stop offset="1" stop-color="#6d7780"/></linearGradient></defs>
+      <circle cx="150" cy="150" r="148" fill="url(#gCarcaca)" stroke="#f2c14e" stroke-width="1.6"/>
+      <circle cx="150" cy="150" r="143" fill="#070d13" stroke="#0a0f14" stroke-width="1"/>
+      ${[...Array(10)].map((_, i) => { const [x, y] = pol(129, (i * 36 + 18) * g).split(","); return `<rect x="${x - 3.2}" y="${y - 13}" width="6.4" height="26" rx="1.5" fill="url(#gCarcaca)" stroke="#0a0f14" stroke-width=".6" transform="rotate(${i * 36 + 18} ${x} ${y})"/>`; }).join("")}
+      ${[...Array(10)].map((_, i) => bobina(i)).join("")}
+      <circle cx="150" cy="150" r="113" fill="url(#gHudF)" stroke="url(#gCarcaca)" stroke-width="4"/>
+      <circle cx="150" cy="150" r="110" fill="none" stroke="#2ad4ff" stroke-opacity=".5" stroke-width="1"/>`;
+  } else {  // sintetizador (e qualquer tema novo): escala de neon
     for (let i = 0; i < 72; i++) { const a = i * 5 * Math.PI / 180, longo = i % 6 === 0, r2 = longo ? 131 : 136;
       const [x1, y1] = pol(141, a).split(","), [x2, y2] = pol(r2, a).split(",");
       escala += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:var(--anel2)" stroke-width="${longo ? 1.6 : .8}"/>`; }
@@ -222,18 +237,18 @@ function astrolabio(itens, total, ativos = []){
   // mecânicas dos temas sem cenário: o que gira ou anda mostra quem está trabalhando
   if (tema === "claude") mec = ativos.map((a, i) => { const r = raio(a.k);
     return `<g class="orbitaAst" style="animation-duration:${5 + i}s"><title>${esc(titAg(a.nome))} trabalhando</title><text class="astGira" x="150" y="${(150 - r + 5).toFixed(1)}" text-anchor="middle" font-size="15" fill="${a.cor}" style="transform-origin:150px ${(150 - r).toFixed(1)}px">✳</text></g>`; }).join("");
-  if (tema === "padrao") mec = ativos.map(a => { const r = raio(a.k), circ = 2 * Math.PI * r;
+  if (tema === "padrao") mec = ativos.map((a, i) => { const r = raio(a.k);
+    return `<g class="orbitaAst" style="animation-duration:${6 + (i % 3) * 1.6}s;animation-delay:-${(i * 1.9).toFixed(1)}s"><title>${esc(titAg(a.nome))} trabalhando</title>
+      <line x1="150" y1="118" x2="150" y2="${150 - r}" stroke="#f1e5c8" stroke-opacity=".75" stroke-width="2" stroke-linecap="round"/><circle class="batutaPonta" cx="150" cy="${150 - r}" r="5.5" fill="${a.cor}" color="${a.cor}" stroke="#0f1c17" stroke-width="1.5"/></g>`; }).join("");
+  if (tema === "programador") mec = ativos.map(a => { const r = raio(a.k), circ = 2 * Math.PI * r;
     return `<circle class="girador" cx="150" cy="150" r="${r}" fill="none" stroke="#ffffff" stroke-opacity=".85" stroke-width="${LARG + 1}" stroke-dasharray="${(circ * .12).toFixed(1)} ${circ.toFixed(1)}"><title>${esc(titAg(a.nome))} trabalhando</title></circle>`; }).join("");
   if (tema === "classico") mec = ativos.map((a, i) => { const r = raio(a.k);
     return `<g class="notaDisco" style="animation-delay:${-i * 1.7}s"><title>${esc(titAg(a.nome))} trabalhando</title><text x="150" y="${(150 - r + 5).toFixed(1)}" text-anchor="middle" font-size="15" font-family="Georgia,serif" fill="${a.cor}" style="filter:drop-shadow(0 0 4px ${a.cor})">${"♪♫♩♬"[i % 4]}</text></g>`; }).join("");
   if (tema === "matrix") mec = `<defs><clipPath id="cMatrix"><circle cx="150" cy="150" r="120"/></clipPath></defs><g clip-path="url(#cMatrix)">` + ativos.map((a, i) => { const x = 60 + ((i * 47 + a.nome.length * 13) % 180);
     return `<g class="fluxo" style="animation-duration:${1.6 + (i % 3) * .5}s;animation-delay:${-i * .4}s"><title>${esc(titAg(a.nome))} trabalhando</title>${[...Array(9)].map((_, j) => `<text x="${x}" y="${30 + j * 13}" text-anchor="middle" font-size="11" font-family="monospace" fill="${j === 8 ? "#e8ffe8" : a.cor}" opacity="${(.25 + j * .09).toFixed(2)}">${"01ｱｲｳｴｵｶｷ"[(i + j * 5) % 9]}</text>`).join("")}</g>`; }).join("") + `</g>`;
-/* tema-ferro:inicio */
-  if (tema === "ferro") mec = ativos.map((a, i) => { const r = raio(a.k), y = (150 - r).toFixed(1);
-    return `<g class="orbitaAst" style="animation-duration:${(5.5 + (i % 3) * 1.3).toFixed(1)}s;animation-delay:-${(i * 1.7).toFixed(1)}s"><title>${esc(titAg(a.nome))} trabalhando</title>
-      <circle class="repulsorOnda" cx="150" cy="${y}" r="6" fill="none" stroke="${a.cor}" stroke-width="1.5" style="transform-origin:150px ${y}px"/>
-      <circle cx="150" cy="${y}" r="8" fill="url(#gReator)" opacity=".55"/><circle cx="150" cy="${y}" r="4.2" fill="#ffffff" stroke="${a.cor}" stroke-width="1.6" style="filter:drop-shadow(0 0 5px ${a.cor})"/></g>`; }).join("");
-/* tema-ferro:fim */
+
+  if (tema === "reator") mec = ativos.length ? [...Array(10)].map((_, i) => { const a = ativos[i % ativos.length], m = i * Math.PI / 5, [x1, y1] = pol(110, m).split(","), [x2, y2] = pol(42, m).split(",");
+    return `<line class="reatorFluxo" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${a.cor}" stroke-width="2.2" stroke-linecap="round" style="animation-delay:-${((i * 3 % 10) * .11).toFixed(2)}s"/>`; }).join("") : "";
   if (tema === "sintetizador") mec = ativos.length ? `<g class="eqAstro">${ativos.map((a, i) => { const w = 9, gap = 4, x0 = 150 - (ativos.length * (w + gap) - gap) / 2;
     return `<rect class="eqBarra" x="${(x0 + i * (w + gap)).toFixed(1)}" y="208" width="${w}" height="34" rx="1.5" fill="${a.cor}" style="animation-duration:${(.45 + (i % 4) * .13).toFixed(2)}s;filter:drop-shadow(0 0 5px ${a.cor})"><title>${esc(titAg(a.nome))} trabalhando</title></rect>`; }).join("")}</g>` : "";
 
@@ -241,27 +256,28 @@ function astrolabio(itens, total, ativos = []){
     ? `<defs><mask id="mSolAstro"><rect x="110" y="110" width="80" height="80" fill="#fff"/>${[0,1,2,3].map(i => `<rect x="110" y="${156 + i*6}" width="80" height="${1.2 + i*.8}" fill="#000"/>`).join("")}</mask></defs>
        <circle cx="150" cy="150" r="27" fill="url(#gOrbe)" mask="url(#mSolAstro)" style="filter:drop-shadow(0 0 8px #ff2fb9)"/>`
     : tema === "claude" ? `<circle cx="150" cy="150" r="27" fill="url(#gOrbe)" stroke="#d97757" stroke-width="1.5"/><text class="estrelaGira" x="150" y="30" text-anchor="middle" font-size="15" fill="#d97757">✳</text>`
-    : tema === "padrao" ? `<circle cx="150" cy="150" r="27" fill="#252526" stroke="#3c3c3c"/>`
+    : tema === "padrao" ? `<circle cx="150" cy="150" r="30" fill="#d6a95a"/><circle cx="150" cy="150" r="26" fill="none" stroke="#1a140a" stroke-opacity=".35"/>`
+    : tema === "programador" ? `<circle cx="150" cy="150" r="27" fill="#252526" stroke="#3c3c3c"/>`
     : tema === "classico" ? `<circle cx="150" cy="150" r="30" fill="#7a1f1a" stroke="#e6c97a" stroke-width="1.5"/><circle cx="150" cy="150" r="24" fill="none" stroke="#e6c97a" stroke-width=".6"/><circle cx="150" cy="170" r="2.2" fill="#0d0907"/>`
     : tema === "matrix" ? `<circle cx="150" cy="150" r="27" fill="#000" stroke="#00ff41" stroke-width="1.2"/>`
     : tema === "zen" ? `<ellipse cx="150" cy="152" rx="31" ry="25" fill="url(#gPedra)"/><path d="M128 140q10-9 26-6" fill="none" stroke="#7fa36a" stroke-width="4" stroke-linecap="round" opacity=".9"/>`
     : tema === "abismo" ? `<circle cx="150" cy="150" r="24" fill="#021a16" stroke="#5ff0e0" stroke-width="1.5"/>`
-    /* tema-ferro:inicio */: tema === "ferro" ? `<circle class="reatorHalo ${ativos.length ? "vivo" : ""}" cx="150" cy="150" r="36" fill="url(#gReator)" opacity=".45"/>
-       <circle cx="150" cy="150" r="27" fill="#061019" stroke="#f2c14e" stroke-width="1.6"/>
-       <g class="reatorBobinas">${[...Array(10)].map((_, i) => `<rect x="146.8" y="125.8" width="6.4" height="7" rx="1.2" fill="#2ad4ff" fill-opacity=".85" stroke="#bff9ff" stroke-width=".5" transform="rotate(${i * 36} 150 150)"/>`).join("")}</g>
-       <circle class="reatorNucleo" cx="150" cy="150" r="16" fill="url(#gReator)"/><circle cx="150" cy="150" r="16" fill="none" stroke="#bff9ff" stroke-width="1"/>`
-    /* tema-ferro:fim */: `<circle cx="150" cy="150" r="27" fill="url(#gOrbe)" style="stroke:var(--linhaCor)" stroke-width="2"/>`;
+    : tema === "reator" ? `<circle class="reatorHalo ${ativos.length ? "vivo" : ""}" cx="150" cy="150" r="58" fill="url(#gReator)" opacity=".5"/>
+       <circle cx="150" cy="150" r="40" fill="#050c12" stroke="url(#gCarcaca)" stroke-width="4.5"/><circle cx="150" cy="150" r="37" fill="none" stroke="#f2c14e" stroke-width="1"/>
+       ${[0, 120, 240].map(r => `<rect x="146" y="108.5" width="8" height="6" rx="1.2" fill="#f2c14e" stroke="#6b4512" stroke-width=".6" transform="rotate(${r + 60} 150 150)"/>`).join("")}
+       <path class="reatorNucleo" d="M124.5 134.5Q122.5 131 126.5 131L173.5 131Q177.5 131 175.5 134.5L152 175.5Q150 179 148 175.5Z" fill="#0d4a60" stroke="#d8fcff" stroke-width="3" stroke-linejoin="round" style="filter:drop-shadow(0 0 7px #2ad4ff)"/>`
+    : `<circle cx="150" cy="150" r="27" fill="url(#gOrbe)" style="stroke:var(--linhaCor)" stroke-width="2"/>`;
   // no steampunk com uma só engrenagem ativa, o número sai do eixo e vai para baixo
   const umaEng = tema === "steampunk" && ativos.length === 1;
-  const txtCor = /* tema-ferro:inicio */tema === "ferro" ? "#ffffff" : /* tema-ferro:fim */tema === "zen" ? "#f2ece0" : tema === "classico" ? "#f5e6b8" : tema === "abismo" ? "#c9fff5" : tema === "sintetizador" ? "#ffffff" : "var(--placaTxt)";
-  const txtSombra = /* tema-ferro:inicio */tema === "ferro" ? `stroke="#03121c" stroke-width="3.5" paint-order="stroke" ` : /* tema-ferro:fim */tema === "sintetizador" ? `stroke="#1a0b2e" stroke-width="3" paint-order="stroke" ` : "";
-  const ty = umaEng ? 228 : 150;
+  const txtCor = tema === "reator" ? "#ffffff" : tema === "zen" ? "#f2ece0" : tema === "classico" ? "#f5e6b8" : tema === "abismo" ? "#c9fff5" : tema === "sintetizador" ? "#ffffff" : "var(--placaTxt)";
+  const txtSombra = tema === "reator" ? `stroke="#03121c" stroke-width="3.5" paint-order="stroke" ` : tema === "sintetizador" ? `stroke="#1a0b2e" stroke-width="3" paint-order="stroke" ` : "";
+  const ty = umaEng ? 228 : tema === "reator" ? 146 : 150;
   const placaNum = umaEng ? `<rect x="118" y="${ty - 14}" width="64" height="30" rx="6" fill="#140c04" stroke="url(#gLatao)" stroke-width="1.5"/>` : "";
   const fonte = tema === "sintetizador" ? `font-family="Consolas,monospace" letter-spacing=".5"` : `font-family="Bahnschrift"`;
   return `<svg class="astro tema-${tema}" viewBox="0 0 300 300" role="img" aria-label="Uso de tokens por agente${ativos.length ? `; ${ativos.length} trabalhando agora` : ""}">
     ${fundo}${escala}${aneis}${frente}${centro}${mec}${placaNum}
     <text x="150" y="${ty}" text-anchor="middle" font-size="${tema === "sintetizador" ? 14 : 13}" font-weight="700" ${fonte} ${txtSombra}style="fill:${txtCor}">${fmt(total)}</text>
-    <text x="150" y="${tema === "sintetizador" ? 194 : ty + 12}" text-anchor="middle" font-size="7.5" ${fonte} ${txtSombra}style="fill:${/* tema-ferro:inicio */tema === "ferro" ? "#9ff4ff" : /* tema-ferro:fim */tema === "sintetizador" ? "#2de2e6" : txtCor}" letter-spacing="1">TOKENS</text></svg>`;
+    <text x="150" y="${tema === "sintetizador" ? 194 : ty + 12}" text-anchor="middle" font-size="7.5" ${fonte} ${txtSombra}style="fill:${tema === "reator" ? "#9ff4ff" : tema === "sintetizador" ? "#2de2e6" : txtCor}" letter-spacing="1">TOKENS</text></svg>`;
 }
 
 // degradês da roda (latão, orbe, disco)
