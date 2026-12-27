@@ -277,7 +277,7 @@ function astrolabio(itens, total, ativos = []){
   return `<svg class="astro tema-${tema}" viewBox="0 0 300 300" role="img" aria-label="Uso de tokens por agente${ativos.length ? `; ${ativos.length} trabalhando agora` : ""}">
     ${fundo}${escala}${aneis}${frente}${centro}${mec}${placaNum}
     <text x="150" y="${ty}" text-anchor="middle" font-size="${tema === "sintetizador" ? 14 : 13}" font-weight="700" ${fonte} ${txtSombra}style="fill:${txtCor}">${fmt(total)}</text>
-    <text x="150" y="${tema === "sintetizador" ? 194 : ty + 12}" text-anchor="middle" font-size="7.5" ${fonte} ${txtSombra}style="fill:${tema === "reator" ? "#9ff4ff" : tema === "sintetizador" ? "#2de2e6" : txtCor}" letter-spacing="1">TOKENS</text></svg>`;
+    <text x="150" y="${tema === "sintetizador" ? 194 : ty + 12}" text-anchor="middle" font-size="7.5" ${fonte} ${txtSombra}style="fill:${tema === "reator" ? "#9ff4ff" : tema === "sintetizador" ? "#2de2e6" : txtCor}" letter-spacing="1">TOKENS HOJE</text></svg>`;
 }
 
 // degradês da roda (latão, orbe, disco)

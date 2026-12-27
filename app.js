@@ -487,12 +487,12 @@ function termometro(e, chave = "") {
   const c = e?.contexto;
   if (!c?.limite) return "";
   const al = TEMAS[temaAtual()]?.alerta || {l1: "Contexto", l2: "alto", acao: "Compactar"};
-  const nivel = c.pct >= 90 ? "critico" : c.pct >= 75 ? "alto" : "";
+  const nivel = c.pct >= 75 ? "critico" : "";
   const de = Math.max(2, pctAnterior[chave] ?? 0);
   pctAnterior[chave] = c.pct;
   return `<div class="bCard bTermo ${nivel}"><div class="bLinha" style="justify-content:space-between"><h3>Contexto</h3>
       <b class="bPct" data-de="${Math.round(de)}" data-pct="${c.pct}">${c.pct}%</b></div>
-    <div class="bBarra bTubo"><i style="width:${Math.max(2, c.pct)}%;--de:${de}%"></i><span style="left:75%"></span><span style="left:90%"></span></div>
+    <div class="bBarra bTubo"><i style="width:${Math.max(2, c.pct)}%;--de:${de}%"></i><span style="left:75%"></span><span class="auto" style="left:92%"></span></div>
     <p class="bSub" style="margin:6px 0 0">${fmt(c.usado)} de ${fmt(c.limite)} tokens até o Claude compactar sozinho.
       ${nivel ? `<b>${esc(al.l1.replace(/-$/, "") + (al.l1.endsWith("-") ? "" : " ") + al.l2)}</b>: hora de ${esc(al.verbo || "compactar")}.` : "Folga boa."}</p>
     <button class="btn bBtn ${nivel ? "" : "sec"}" data-acao="compactar">${esc(nivel ? al.acao : "Compactar")}</button></div>`;
@@ -798,11 +798,11 @@ function trocarHtml(alvo, html) {
   nova.style.setProperty("--desde", `${-giro / 1000}s`);
 }
 
-// animações do contexto (efeitos.js, se existir): compactou (queda de 20 pontos ou contexto.compactada) e sobrecarga (≥ 90%)
+// animações do contexto (efeitos.js, se existir): compactou (queda de 20 pontos ou contexto.compactada) e sobrecarga (≥ 75%)
 const ultimoCtx = {};
 function efeitosContexto(chave, c, el) {
   if (!c || typeof c.pct !== "number") return;
-  const antes = ultimoCtx[chave], sobre = c.pct >= 90, fx = window.efeitosBolso;
+  const antes = ultimoCtx[chave], sobre = c.pct >= 75, fx = window.efeitosBolso;
   ultimoCtx[chave] = {pct: c.pct, comp: !!c.compactada, sobre, el};
   if (!fx || !el) return;
   try {
@@ -873,7 +873,7 @@ function modalNovo() {
 
 // ------------------------------------------------------------------ versão das telas e do app Android
 // versao.json (montar.py) diz o que está publicado. As telas são trocadas aqui mesmo; o APK, o Android baixa e instala.
-const VERSAO = {telas: "981d18e0f9", data: "26/12/2026"};
+const VERSAO = {telas: "08aba57080", data: "27/12/2026"};
 // o app Android abre com ?app=<código>; até a 1.0.1 ele não dizia a versão (vale 0)
 { const cod = new URLSearchParams(location.search).get("app");
   if (/^\d+$/.test(cod || "")) sessionStorage.setItem("bolso.app", cod);

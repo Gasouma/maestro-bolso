@@ -113,7 +113,7 @@ Object.assign(FX, {
   reator(){  // alerta de HUD: vinheta vermelha pulsando, cantos de mira, varredura, alvos travando e a placa de potência crítica
     let h = `<div class="hudVinheta"></div><div class="hudGrade"></div><div class="hudVarre"></div>` + ["a", "b", "c", "d"].map(c => `<i class="hudCanto ${c}"></i>`).join("");
     for (let i = 0; i < 6; i++) h += `<span class="hudAlvo" style="left:${(8 + rnd()*80).toFixed(1)}%;top:${(10 + rnd()*70).toFixed(1)}%;animation-delay:-${(rnd()*3).toFixed(2)}s"></span>`;
-    return h + `<div class="hudAviso"><b>⚠ ${TEMAS.reator.alerta.l1} ${TEMAS.reator.alerta.l2}</b><span>Reator acima de 90% · ${TEMAS.reator.alerta.verbo}</span></div>`;
+    return h + `<div class="hudAviso"><b>⚠ ${TEMAS.reator.alerta.l1} ${TEMAS.reator.alerta.l2}</b><span>Reator acima de 75% · ${TEMAS.reator.alerta.verbo}</span></div>`;
   },
   });
 
