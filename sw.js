@@ -1,13 +1,14 @@
 // Maestro de bolso: busca sempre a versão mais nova e guarda uma cópia para abrir sem internet.
-const CACHE = "bolso-6d67328f18";
+const CACHE = "bolso-1a1aa327e8";
 const CASCA = ["./", "index.html", "app.css", "app.js", "temas.css", "maestro-temas.js", "maestro-efeitos.js", "efeitos.js", "efeitos.css", "manifest.webmanifest", "icone-192.png", "icone-512.png", "icone-180.png"];
-self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CASCA))); self.skipWaiting(); });
+self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CASCA.map(f => new Request(f, {cache: "reload"}))))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin) return;
+  if (u.pathname.endsWith("/versao.json")) return;   // conferir a versão nunca usa a cópia guardada
   // rede primeiro (sempre a versão mais nova); sem internet, a cópia guardada.
   // "no-cache": confere com o servidor em vez de usar a cópia de até 10 min que o GitHub Pages deixa no navegador
   e.respondWith(fetch(u.href, {cache: "no-cache", credentials: "same-origin"}).then(r => {

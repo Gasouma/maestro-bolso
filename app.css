@@ -323,3 +323,9 @@ body[data-tema="reator"] .bLimite.livre,body[data-tema="reator"] .bLimFaixa.livr
   .bRoda .astro .notaDisco{animation:gira 6s linear infinite!important}
   .bRoda .astro .astGira{animation:gira 2s linear infinite!important}
 }
+
+/* versão nova das telas ou do app Android */
+.bNova{border-color:var(--latao2)}
+.bNova[hidden]{display:none}
+.bNova p{margin:0}
+.bNova+.bNova,.bNova p+.btn{margin-top:10px}

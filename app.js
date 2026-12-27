@@ -871,6 +871,57 @@ function modalNovo() {
   };
 }
 
+// ------------------------------------------------------------------ versão das telas e do app Android
+// versao.json (montar.py) diz o que está publicado. As telas são trocadas aqui mesmo; o APK, o Android baixa e instala.
+const VERSAO = {telas: "1a1aa327e8", data: "26/12/2026"};
+// o app Android abre com ?app=<código>; até a 1.0.1 ele não dizia a versão (vale 0)
+{ const cod = new URLSearchParams(location.search).get("app");
+  if (/^\d+$/.test(cod || "")) sessionStorage.setItem("bolso.app", cod);
+  else if (/^android-app:\/\/io\.github\.[\w.]+\.maestro\b/.test(document.referrer) && !sessionStorage.getItem("bolso.app")) sessionStorage.setItem("bolso.app", "0"); }
+const appInstalado = () => { const v = sessionStorage.getItem("bolso.app"); return v === null ? null : Number(v); };
+let publicada = null, conferindo = false, erroVersao = "", conferidaEm = 0;
+const telasNovas = () => !!publicada && publicada.telas !== VERSAO.telas;
+const androidNovo = () => !!publicada?.android && appInstalado() !== null && publicada.android.codigo > appInstalado();
+async function conferirVersao(aPedido = false) {
+  if (conferindo || (!aPedido && Date.now() - conferidaEm < 15 * 60e3)) return;
+  conferindo = true; erroVersao = ""; desenharVersao();
+  try {
+    const r = await fetch("versao.json?t=" + Date.now(), {cache: "no-store"});
+    if (!r.ok) throw new Error(r.status);
+    publicada = await r.json(); conferidaEm = Date.now();
+  } catch { if (aPedido) erroVersao = "Não deu para procurar agora. Confira a internet e tente de novo."; }
+  conferindo = false; desenharVersao();
+}
+async function atualizarTelas() {
+  document.querySelectorAll('[data-acao="atualizarTelas"]').forEach(b => { b.disabled = true; b.textContent = "Atualizando"; });
+  sessionStorage.setItem("bolso.recarregou", "1");   // o service worker novo não precisa recarregar outra vez
+  try {
+    await fetch("versao.json?t=" + Date.now(), {cache: "no-store"});   // sem internet, a cópia guardada fica como está
+    await Promise.all((await caches.keys()).filter(k => k.startsWith("bolso-")).map(k => caches.delete(k)));
+    await (await navigator.serviceWorker?.getRegistration())?.update();
+  } catch { if (!navigator.onLine) { erroVersao = "Sem internet. Tente de novo quando a conexão voltar."; return desenharVersao(); } }
+  location.reload();
+}
+function botoesVersao() {
+  return `${telasNovas() ? `<button class="btn bBtn" data-acao="atualizarTelas">Atualizar agora</button>` : ""}
+    ${androidNovo() ? `<a class="btn bBtn" href="https://github.com/${esc(DONO_PAGINA || usuario)}/maestro-bolso/releases/latest/download/Maestro-de-bolso.apk">Baixar o app Android ${esc(publicada.android.versao)}</a>` : ""}
+    ${androidNovo() ? `<p class="bSub" style="margin-top:8px">Quando baixar, toque no arquivo e em Atualizar. Não precisa desinstalar.</p>` : ""}`;
+}
+function desenharVersao() {
+  const faixa = $("#bNova"), nova = telasNovas() || androidNovo();
+  faixa.hidden = !nova;
+  if (nova) faixa.innerHTML = `<p class="bTexto">${telasNovas() ? "Há uma versão nova do Maestro de bolso." : "Há uma versão nova do app Android."}</p>${botoesVersao()}`;
+  const b = $("#bVersao"); if (!b) return;
+  const inst = appInstalado(), app = inst === null ? "" : inst && inst === publicada?.android?.codigo ? ` App Android: <b>${esc(publicada.android.versao)}</b>.` : androidNovo() ? " App Android: versão antiga." : "";
+  b.innerHTML = `<p class="bTexto">Telas de <b>${VERSAO.data}</b>.${app} ${nova ? "Há uma versão nova." : publicada && !erroVersao ? "É a mais recente." : ""}</p>
+    ${erroVersao ? `<p class="bTexto">${erroVersao}</p>` : ""}${botoesVersao()}
+    <button class="btn bBtn sec" data-acao="procurarVersao" ${conferindo ? "disabled" : ""}>${conferindo ? "Procurando" : "Procurar atualização"}</button>`;
+}
+function modalVersao() {
+  abrirModal(`<h2>Atualização</h2><div id="bVersao"></div><button class="btn bBtn sec" data-acao="fechar">Fechar</button>`);
+  desenharVersao(); conferirVersao(true);
+}
+
 function modalTemas() {
   const atual = temaAtual();
   abrirModal(`<h2>Tema</h2><div class="bTemas">${Object.entries(TEMAS).map(([k, t]) =>
@@ -880,6 +931,7 @@ function modalTemas() {
       ? `<button class="btn bBtn sec" data-acao="desligarAvisos">Desligar avisos de respostas</button>`
       : `<button class="btn bBtn sec" data-acao="avisos">Avisar quando um chat responder</button>`) : ""}
     ${guardado("token") ? `<button class="btn bBtn sec" data-acao="guia">Guia e verificação</button><button class="btn bBtn sec" data-acao="sair">Desligar do GitHub neste aparelho</button>` : ""}
+    <button class="btn bBtn sec" data-acao="versao">Procurar atualização</button>
     <button class="btn bBtn sec" data-acao="fechar">Fechar</button>`);
 }
 
@@ -905,6 +957,7 @@ function desenharMenu() {
     <h3>Ajustes</h3>
     <button class="bItem" data-acao="menuTema"><span class="bAmostra" style="background:${TEMAS[temaAtual()].amostra}"></span><span>Tema: ${esc(TEMAS[temaAtual()].nome)}</span></button>
     ${logado && "Notification" in window ? `<button class="bItem" data-acao="${avisos ? "desligarAvisos" : "avisos"}"><i class="bPonto ${avisos ? "esp" : ""}"></i><span>${avisos ? "Avisos de respostas ligados" : "Avisar quando um chat responder"}</span></button>` : ""}
+    <button class="bItem" data-acao="versao">${ico("atualizar")}<span>${telasNovas() || androidNovo() ? "Atualizar: há versão nova" : "Procurar atualização"}</span></button>
     ${logado ? `<button class="bItem" data-acao="guia">${ico("abrir")}<span>Guia e verificação</span></button>` : ""}
     ${android ? `<a class="bItem" href="https://github.com/${esc(DONO_PAGINA || usuario)}/maestro-bolso/releases/latest/download/Maestro-de-bolso.apk">${ico("abrir")}<span>Baixar o app para Android</span></a>` : ""}
     ${logado ? `<button class="bItem bSair" data-acao="sair"><span>Desligar do GitHub neste aparelho</span></button>` : ""}`);
@@ -967,7 +1020,7 @@ function agendar() {
     agendar();
   }, document.hidden ? 60000 : trab ? 8000 : 30000);
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { aberto ? abrirProjeto(aberto) : carregarLista(); } agendar(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { aberto ? abrirProjeto(aberto) : carregarLista(); conferirVersao(); } agendar(); });
 
 // ------------------------------------------------------------------ cliques
 document.addEventListener("click", ev => {
@@ -997,6 +1050,9 @@ document.addEventListener("click", ev => {
     avisos: ligarAvisos,
     desligarAvisos: () => { guardado("avisos", null); modalTemas(); },
     guia: () => modalGuia(),
+    versao: modalVersao,
+    procurarVersao: () => conferirVersao(true),
+    atualizarTelas,
     fechar: fecharModal,
     chave: () => { guardado("token", null); telaChave(); },
     tentar: () => carregarLista(true),
@@ -1025,6 +1081,7 @@ navigator.serviceWorker?.addEventListener("message", m => {
   if (m.data?.limite) carregarChatsTodos().then(modalLimites);
   else if (m.data?.projeto) abrirProjeto(m.data.projeto).then(agendar);
 });
+conferirVersao();
 concluirLogin().then(voltou => {
   if (voltou) return;
   if (!guardado("token")) telaChave();

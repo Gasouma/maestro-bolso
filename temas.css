@@ -242,7 +242,7 @@ aside.esq{overflow:auto;padding:16px 12px 70px;border-right:3px solid #000;box-s
 @container (max-width:520px){.pcab .estadoTxt{display:none}.pcab .tt{max-width:60%}}
 @container (max-width:400px){.pcab .btn span{display:none}.pcab .btn{padding:4px 7px}}
 .pajustes{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 14px;max-height:0;overflow:hidden;background:var(--sup1);border-bottom:1px solid transparent;transition:max-height .35s ease,padding .35s ease,border-color .35s}
-.pajustes.aberto{max-height:160px;padding:10px 14px;border-color:var(--linhaCor)}
+.pajustes.aberto{max-height:300px;padding:10px 14px;border-color:var(--linhaCor)}
 .pajustes .ctx{font-size:12px;color:var(--fraco);margin-left:auto}
 .pmsgs{flex:1;overflow:auto;padding:16px 18px 10px;min-height:0}
 .pentrada{padding:8px 12px 12px;background:linear-gradient(180deg,transparent,#0006)}
@@ -894,6 +894,35 @@ body.reordenando,body.reordenando *{cursor:grabbing!important;user-select:none}
 #orq.soProg>.doca[data-doca="programa"]{flex:1 1 0!important}
 #tok:not([hidden]){flex:1}
 
+/* ===================================================================== ações do Claude numa linha só, aprovações e fila */
+.acoesGrupo{max-width:860px;margin:0 auto 12px;padding:0 4px;font:13.5px/1.45 var(--leitura);text-transform:none;letter-spacing:0;color:var(--texto2)}
+.acoesGrupo>summary{list-style:none;cursor:pointer;display:flex;gap:9px;align-items:baseline;padding:3px 4px;border-radius:6px}
+.acoesGrupo>summary::-webkit-details-marker{display:none}
+.acoesGrupo>summary::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:#5fbf8a;align-self:center}
+.acoesGrupo.andando>summary::before{background:#e0b66a;box-shadow:0 0 7px var(--brilho);animation:pisca 1.4s infinite}
+.agTxt{min-width:0;overflow-wrap:anywhere}
+.agVer::before{content:"Ver";text-decoration:underline;text-underline-offset:3px;color:var(--fraco)}
+.acoesGrupo[open] .agVer::before{content:"Esconder"}
+.acoesGrupo>summary:hover{color:var(--texto)}
+.agCorpo{margin:7px 0 0}
+body:not(.detalhes) :is(.card.resolvida.ok[data-perm],.pmsgs .meta:not(.comErro)){display:none}
+.prevLista{display:grid;gap:7px;margin:10px 0 12px;font-family:var(--leitura);text-transform:none;letter-spacing:0}
+.prevLista label{display:flex;gap:9px;align-items:flex-start;cursor:pointer}
+.prevLista input{margin-top:4px;flex:none}
+.prevLista span{min-width:0;overflow-wrap:anywhere}
+.prevLista small{display:block;color:var(--texto2);font-size:12.5px}
+.prevNota{font:12.5px/1.45 var(--leitura);text-transform:none;letter-spacing:0;color:var(--texto2)}
+.permOque{margin-top:6px;font-family:var(--leitura);text-transform:none;letter-spacing:0;color:var(--texto2);overflow-wrap:anywhere}
+.permVer{margin:8px 0 11px;font-family:var(--leitura);text-transform:none;letter-spacing:0}
+.permVer summary{cursor:pointer;color:var(--texto2);font-size:13px}
+.permVer pre{margin:7px 0 0;padding:9px;max-height:220px;overflow:auto;border:1px solid var(--borda);border-radius:6px;background:var(--poco);color:#e6dcc4;font:12px var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.anexosMsg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.anexosMsg .chip{display:inline-flex;gap:5px;align-items:center;overflow-wrap:anywhere}
+.anexosMsg svg{width:13px;height:13px;flex:none}
+.m.u:has(.naFila){flex-direction:column;align-items:flex-end}
+.m.u .naFila{display:block;margin-top:4px;font:12px var(--leitura);text-transform:none;letter-spacing:0;color:var(--fraco);text-align:right}
+.detLab{display:inline-flex;gap:7px;align-items:center;cursor:pointer;font-size:13px}
+
 /* ===================================================================== cartão de sugestão (code-review ultra) */
 .pmsgs .sugestao{display:flex;gap:12px;margin:10px 4px;padding:12px 14px;border-radius:12px;--fundo:var(--sup1);text-transform:none;letter-spacing:0;animation:pendura .6s cubic-bezier(.25,.9,.3,1.1)}
 .sugestao.saindo{transition:opacity .3s,transform .3s;opacity:0;transform:translateY(-8px)}
@@ -904,6 +933,12 @@ body.reordenando,body.reordenando *{cursor:grabbing!important;user-select:none}
 .sugCorpo code{font:12.5px var(--mono);color:var(--brilho);background:#ffffff10;padding:0 4px;border-radius:4px}
 .sugAcoes{display:flex;gap:8px;flex-wrap:wrap}
 .sugCorpo{min-width:0;flex:1}
+.proximo .proxResumo{margin:0 0 10px;color:var(--texto2);overflow-wrap:anywhere}
+.proximo .proxPergunta{margin:0 0 12px;font-size:15px;color:var(--texto);overflow-wrap:anywhere}
+.proximo .btn{white-space:normal;text-align:center}
+.sugMsg{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding:9px 0}
+.sugMsg+.sugMsg{border-top:1px solid var(--borda)}
+.sugMsg p{flex:1 1 240px;min-width:0;margin:0;font:15px/1.45 var(--leitura);color:var(--texto);overflow-wrap:anywhere}
 
 #demoPlaca{position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:100;pointer-events:none;font-size:13px;padding:4px 16px;white-space:normal;text-align:center;width:max-content;max-width:calc(100vw - 24px);animation:pendura .5s cubic-bezier(.25,.9,.3,1.1)}
 body:has(#demoPlaca:not(.saindo)) .seloFoco{opacity:0}  /* a placa da simulação fica no lugar do selo */
@@ -1097,6 +1132,7 @@ body[data-tema="classico"] .usoIco{animation:usoBatuta 1s ease-in-out infinite a
 details.tool summary,details.pensar summary,textarea::placeholder{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;hyphens:auto}
 .chatItem .info{white-space:normal;flex-wrap:wrap;overflow:visible;row-gap:2px}
 .chatItem .info span{overflow:visible;text-overflow:clip}
+.chatItem .info a{color:var(--latao1)}
 .mchip{border-radius:14px}
 .proj>.cab{align-items:flex-start}
 .proj>.cab .seta,.proj>.cab .st{margin-top:2px}
