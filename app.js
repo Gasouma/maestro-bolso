@@ -262,7 +262,7 @@ async function abrirConversa(repo, sessao, todas = false) {
     ${retorno ? `<details class="bRetorno"><summary>Último retorno ao coordenador</summary><div class="md bTexto">${md(retorno)}</div></details>` : ""}
     <div class="bConvMsgs" id="bConv"><p class="bSub">Lendo a conversa…</p></div>
     <div class="bConvPe">${e.chat.link ? `<a class="btn bBtn" href="${esc(e.chat.link)}" target="_blank" rel="noopener">${ico("abrir")} Abrir no app do Claude</a>`
-      : `<p class="bSub">Este chat foi aberto no PC sem o Remote Control: o celular não tem como entrar nele.</p>`}
+      : `<p class="bSub">Este chat ainda não está ligado ao celular. No Maestro do PC, abra Configuração, Chats no celular, e escolha PC e celular.</p>`}
       ${irAtual}<button class="btn bBtn sec" data-acao="fechar">Fechar</button></div>`, "bConv");
   const [conv] = await blobs(repo, [{oid: e.oid, arq: ".maestro/conversa.json"}]).catch(() => [undefined]);
   const alvo = $("#bConv");
@@ -832,8 +832,8 @@ function botaoPrincipal(full, chats) {
 function modalPrincipalPC() {
   const full = detalhe.p.repo.full_name, pr = principalDe(detalhe.chats);
   abrirModal(`<h2>O chat principal está no PC</h2>
-    <p class="bTexto">O chat principal deste projeto (“${esc(tituloDe(pr, "Chat principal"))}”, ${quando(pr.atualizado)}) foi aberto no PC sem o Remote Control, então o celular não tem como entrar nele.</p>
-    <p class="bTexto">Para continuar nele pelo celular, ligue o <b>Remote Control</b> nesse chat no PC: daí em diante ele aparece aqui com o botão de voltar.</p>
+    <p class="bTexto">O chat principal deste projeto (“${esc(tituloDe(pr, "Chat principal"))}”, ${quando(pr.atualizado)}) ainda não está ligado ao celular.</p>
+    <p class="bTexto">No Maestro do PC, abra <b>Configuração</b>, vá em <b>Chats no celular</b> e escolha <b>PC e celular</b>. Deixe o Maestro aberto: em instantes o botão de voltar aparece aqui.</p>
     <a class="btn bBtn sec" href="${linkClaude(full, MSG_PRINCIPAL)}" target="_blank" rel="noopener">${ico("abrir")} Começar outro chat principal aqui</a>
     <p class="bSub">Use só se não der para esperar: o do PC continua existindo, e os dois passam a coordenar o projeto.</p>
     <button class="btn bBtn sec" data-acao="fechar">Fechar</button>`);
@@ -873,7 +873,7 @@ function modalNovo() {
 
 // ------------------------------------------------------------------ versão das telas e do app Android
 // versao.json (montar.py) diz o que está publicado. As telas são trocadas aqui mesmo; o APK, o Android baixa e instala.
-const VERSAO = {telas: "1a1aa327e8", data: "26/12/2026"};
+const VERSAO = {telas: "981d18e0f9", data: "26/12/2026"};
 // o app Android abre com ?app=<código>; até a 1.0.1 ele não dizia a versão (vale 0)
 { const cod = new URLSearchParams(location.search).get("app");
   if (/^\d+$/.test(cod || "")) sessionStorage.setItem("bolso.app", cod);
