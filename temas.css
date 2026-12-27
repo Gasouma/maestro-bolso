@@ -246,6 +246,10 @@ aside.esq{overflow:auto;padding:16px 12px 70px;border-right:3px solid #000;box-s
 .pajustes .ctx{font-size:12px;color:var(--fraco);margin-left:auto}
 .pmsgs{flex:1;overflow:auto;padding:16px 18px 10px;min-height:0}
 .pentrada{padding:8px 12px 12px;background:linear-gradient(180deg,transparent,#0006)}
+.pcaixa{flex:none;display:flex;flex-direction:column;margin:6px 10px 0;padding:10px 12px;border-radius:10px;border:1px solid #f5b52e;background:var(--sup1);color:var(--texto);max-height:45%;box-shadow:0 0 14px -6px #f5b52e}
+.pcaixa b,.pcaixa .bts{flex:none}
+.pcaixa p{margin:4px 0 8px;color:var(--texto2);line-height:1.5;font-size:12.5px;overflow:auto;min-height:0}   /* janela baixa: o texto rola, os botões ficam */
+.pcaixa .bts{display:flex;flex-wrap:wrap;gap:8px}
 
 /* mensagens */
 .m{max-width:860px;margin:0 auto 14px}
@@ -1689,8 +1693,50 @@ body[data-tema="zen"] .astro .arco{stroke-width:4}
 .caixaConfig>header{display:flex;align-items:center;gap:12px;padding:14px 16px 12px 20px;border-bottom:1px solid var(--linhaCor)}
 .caixaConfig>header svg{width:26px;height:26px;color:var(--latao1);flex:none}
 .caixaConfig>header .placa{flex:1}
-#configCorpo{overflow:auto;padding:16px 22px 22px}
-#configCorpo .leia{font-family:var(--leitura);text-transform:none;letter-spacing:0;line-height:1.5}
+#modal{z-index:84}                                        /* a confirmação abre por cima da Configuração */
+body:has(#config:not([hidden])) #toasts{z-index:85}       /* e os avisos também */
+.abasConfig{display:flex;gap:8px;flex-wrap:wrap;padding:10px 22px;border-bottom:1px solid var(--linhaCor)}
+.abasConfig button[aria-selected="false"]{opacity:.7}
+.abasConfig button[aria-selected="true"]{box-shadow:0 0 0 2px var(--latao1)}
+#configCorpo,#skillsCorpo{overflow:auto;padding:16px 22px 22px;min-height:0}
+/* agentes e skills */
+.caixaConfig input[type=checkbox]{width:16px;height:16px;flex:none;margin:0;accent-color:var(--latao2)}
+.caixaConfig input[type=url],.caixaConfig input[type=text]{min-width:0;background:#0004;border:1px solid var(--latao3);border-radius:7px;color:var(--texto);padding:8px 10px;font:14px var(--leitura);text-transform:none;letter-spacing:0}
+.caixaConfig :is(input,.btn):focus-visible{outline:2px solid var(--latao1);outline-offset:2px}
+.skGrade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:10px;margin:8px 0 18px}
+.skCartao{display:flex;flex-direction:column;gap:6px;min-width:0;border:1px solid var(--linhaCor);border-radius:10px;padding:10px 12px;background:#0003;overflow-wrap:anywhere}
+.skCartao h4,.skResultado h4{margin:0;color:var(--latao1)}
+.skCartao p,.skResultado p{margin:0}
+.skCartao .acoes{margin-top:auto}
+.skMarca{display:flex;align-items:center;gap:8px;cursor:pointer;min-width:0}
+label.skCartao{cursor:pointer}
+label.skCartao:has(input:checked){border-color:var(--latao2);box-shadow:0 0 0 2px var(--latao3)}
+.skLinha{display:flex;flex-direction:column;gap:4px;border-top:1px dashed var(--linhaCor);padding-top:8px}
+.skLinha.off .skNome,.skLinha.off .skInfo{opacity:.55}
+.skNome{color:var(--latao1)}
+.skEscolha{border:1px solid var(--linhaCor);border-radius:8px;margin:4px 0 0;padding:6px 10px 8px;display:flex;flex-wrap:wrap;gap:6px 14px;min-width:0}
+.skFixos{font-size:14px;margin:0 0 14px}
+.skFixos b{font-family:var(--num);color:var(--latao1)}
+.skLink{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.skLink input{flex:1 1 260px}
+.skOpcoes{display:flex;flex-wrap:wrap;gap:6px;max-height:240px;overflow:auto;padding:2px}
+.skResultado{display:flex;flex-direction:column;gap:10px;border:2px solid var(--linhaCor);border-radius:12px;padding:14px;margin:8px 0 18px;background:#0003;overflow-wrap:anywhere}
+.skResultado.v-compensa{border-color:#5fbf8a}.skResultado.v-talvez{border-color:#ffb547}.skResultado.v-nao{border-color:#e0685a}
+.skVeredito{font-size:19px}
+.v-compensa .skVeredito{color:#5fbf8a}.v-talvez .skVeredito{color:#ffb547}.v-nao .skVeredito{color:#e0685a}
+.skResultado h5{margin:0 0 4px;font-size:13px;color:var(--latao1)}
+.skDuas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px}
+.skResultado ul{margin:0;padding-left:18px}
+.skFatos{display:grid;grid-template-columns:minmax(110px,max-content) minmax(0,1fr);gap:3px 12px;margin:0}
+.skFatos dt{color:var(--fraco)}.skFatos dd{margin:0}
+.skFatos a{color:var(--latao1)}
+.skResultado .skAviso{border-left:4px solid #e0685a;padding:6px 10px;background:#0004}
+.skQuando{display:flex;flex-direction:column;gap:4px}
+.skPrimeiro{margin:6px 0 18px}
+.seloLeve{align-self:flex-start;font-size:9.5px;letter-spacing:1px;padding:1px 6px;border-radius:4px;border:1px solid var(--latao2);color:var(--latao1);margin-bottom:2px}
+.papelChat.leve{color:var(--latao1);opacity:1}
+#novoLeve{display:flex;width:100%;margin:0 0 8px;white-space:normal}
+#configCorpo .leia,#skillsCorpo .leia{font-family:var(--leitura);text-transform:none;letter-spacing:0;line-height:1.5}
 /* áudio no chat e progresso de downloads (voz e atualização) */
 .micro{position:relative}
 .micro.gravando{color:#fff;background:#c2352b;border-color:#ff8a75;animation:micPulso 1.4s ease-in-out infinite}
@@ -1763,6 +1809,7 @@ body[data-tema="zen"] .astro .arco{stroke-width:4}
 .guiaDepois ol,.guiaDepois ul{margin:4px 0;padding-left:20px}
 #configCorpo a{color:var(--latao1);text-underline-offset:2px}
 #configCorpo a:hover{color:var(--brilho)}
+#skillsCorpo h3{margin:0 0 4px}
 #configCorpo .pulsoSec{animation:pulsoSec 1s ease-out;border-radius:10px}
 
 /* ===================================================================== tema PADRÃO (a paleta do Maestro) */

@@ -397,6 +397,30 @@ async function modalGuia(acabouDeConectar = false) {
   const alvo = $("#bVerif"); if (alvo) alvo.innerHTML = v;
 }
 
+// rosquinha de tokens (a mesma do PC), com o "uso" que o app do PC manda no estado dos projetos
+const numero = v => Number.isFinite(v) && v >= 0 && v < 1e15;
+function usoMaisRecente() {
+  return projetos.map(p => p.estado?.uso).filter(u => u && typeof u.dia === "string" && numero(u.tokens) && numero(u.lido_em))
+    .sort((a, b) => b.lido_em - a.lido_em)[0];
+}
+const agentesAtivos = e => situacao(e).cls !== "trab" ? [] : (e.agentes || []).filter(g => g.ativos > 0 && typeof g.nome === "string");
+// `estados` dizem quem trabalha (todos os projetos na lista, um só na tela dele); tokens e janelas são sempre os do PC inteiro
+function rosca(estados) {
+  const u = usoMaisRecente();
+  if (!u) return `<p class="bSub">O uso de tokens ainda não chegou. Ele aparece quando o Maestro do PC está aberto e um chat de um projeto manda novidades.</p>`;
+  const doDia = u.dia === new Date().toLocaleDateString("sv-SE");   // sv-SE: AAAA-MM-DD, como o PC grava
+  const janelas = ["five_hour", "seven_day"].flatMap(nome => { const j = u.janelas?.[nome];   // vencida: o percentual já não vale
+    return j && numero(j.pct) && numero(j.reset) && j.reset * 1000 > Date.now() ? [{nome, pct: j.pct, reset: j.reset}] : []; });
+  const recente = e => Date.now() - new Date(e.atualizado) < 12 * 3600e3;   // chat parado há dias não chama ninguém
+  const estado = estados.some(e => situacao(e).cls === "trab") ? "trabalhando"
+    : estados.some(e => situacao(e).cls === "esp" && recente(e)) ? "esperando" : "parado";
+  const ativos = estados.flatMap(agentesAtivos).slice(0, 7).map((g, i) => ({nome: g.nome, cor: corAgente(i)}));
+  const tema = temaAtual();
+  return `${rosquinha({tema, estado, tokens: doDia ? u.tokens : null, janelas, ativos})}
+    <div class="bRoscaUso">${ladoUso(tema, janelas)}</div>
+    <p class="bSub">${doDia ? "" : "Ainda sem a contagem de hoje. "}Números gravados no PC ${quando(u.lido_em * 1000)}</p>`;
+}
+
 function desenharLista(erro) {
   aberto = null;
   const lista = projetos.filter(p => p.repo.name !== ENTRADA);
@@ -407,7 +431,7 @@ function desenharLista(erro) {
     <p class="bTexto">Você entrou, mas o app <b>Maestro de bolso</b> ainda não foi instalado nos seus repositórios. Sem isso o GitHub não deixa ele ler os projetos.</p>
     <a class="btn bBtn" href="https://github.com/apps/${LOGIN.app}/installations/new">${ico("abrir")} Instalar nos meus repositórios</a>
     <p class="bSub">No GitHub, escolha <b>All repositories</b> e toque em <b>Install</b>. Você volta para cá sozinho.</p></div>` : "";
-  tela.innerHTML = faixaLimites() + instalar + (erro ? aviso(erro.message, erro.chave) : "") +
+  tela.innerHTML = faixaLimites() + instalar + (erro ? aviso(erro.message, erro.chave) : "") + (ordem.length ? `<div class="bCard bRosca">${rosca(lista.map(p => p.estado))}</div>` : "") +
     (ordem.length || semInstalacao ? ordem.map(p => `
     <button class="bCard${limitesDe(p.repo.full_name).length ? " comLimite" : ""}" data-abrir="${esc(p.repo.full_name)}">
       <div class="bLinha" style="justify-content:space-between"><h2>${esc(nomeBonito(p.repo))}</h2>${limitesDe(p.repo.full_name)[0] ? seloLimite(limitesDe(p.repo.full_name)[0].l) : chip(p.estado)}</div>
@@ -470,15 +494,10 @@ async function abrirProjeto(full) {
 
 function rodaDe(e) {
   if (!e?.principal) return "";
-  const pr = {nome: "Chat principal", principal: true, chamadas: 0, total: 0, ferramentas: 0, segundos: 0, modelos: [], esforcos: [], ...e.principal};
-  const itens = [pr, ...(e.agentes || []).map(g => ({modelos: [], esforcos: [], segundos: 0, ferramentas: 0, ...g}))].slice(0, 8);
-  const total = Math.max(1, itens.reduce((s, g) => s + (g.total || 0), 0));
-  const trabalhando = situacao(e).cls === "trab";
-  const ativos = instAtivos(itens, {estado: trabalhando ? "trabalhando" : "ocioso"});
-  const nomes = [...new Set(ativos.filter(a => a.nome !== "Chat principal").map(a => a.nome))];
-  return `<div class="bRoda">${astrolabio(itens, total, ativos)}</div>
-    <p class="bSub" style="text-align:center">${nomes.length ? `Trabalhando agora: <b>${esc(nomes.join(", "))}</b>` : trabalhando ? "O chat principal está trabalhando." : "Nenhum agente trabalhando agora."}</p>
-    <p class="bSub" style="text-align:center;margin:0">${fmt(total)} tokens nesta sessão</p>`;
+  const nomes = [...new Set(agentesAtivos(e).map(g => g.nome))];
+  return `<div class="bRosca">${rosca([e])}</div>
+    <p class="bSub" style="text-align:center">${nomes.length ? `Trabalhando agora: <b>${esc(nomes.join(", "))}</b>` : situacao(e).cls === "trab" ? "O chat principal está trabalhando." : "Nenhum agente trabalhando agora."}</p>
+    <p class="bSub" style="text-align:center;margin:0">${usoMaisRecente() ? "O centro da roda conta todo o Claude Code hoje. " : ""}Só deste projeto: <b>${fmt(usoDe(e).total)} tokens nesta sessão</b>.</p>`;
 }
 
 // ------------------------------------------------------------------ contexto (termômetro) e compactar
@@ -775,27 +794,16 @@ function desenharProjeto() {
     `<ul class="bLista bTexto">${commits.map(c => `<li>${esc(c.commit.message.split("\n")[0])} <span class="bSub">· ${quando(c.commit.author.date)}</span></li>`).join("")}</ul>` : `<p class="bSub">Sem commits.</p>`}
     <a class="btn bBtn sec" href="${esc(p.repo.html_url || "https://github.com/" + full)}" target="_blank" rel="noopener">Ver no GitHub</a></div>`;
   // só redesenha se algo mudou (não interrompe os efeitos nem fecha o que estava aberto)
-  const semDe = h => h.replace(/ data-de="\d+"/g, "").replace(/--de:[\d.]+%/g, "").replace(/--p:[\d.]+%/g, "").replace(/<time class="bLimRel">[^<]*<\/time>/g, "");
+  const semDe = h => h.replace(/ data-de="\d+"/g, "").replace(/--de:[\d.]+%/g, "").replace(/--p:[\d.]+%/g, "").replace(/<time class="bLimRel">[^<]*<\/time>/g, "").replace(/animation-delay:-[\d.]+s/g, "");
   if (semDe(html) !== semDe(ultimoHtml) || !tela.querySelector(".bVoltar")) { ultimoHtml = html; trocarHtml(tela, html); }
   contarPct(tela);
   efeitosContexto(full, e?.contexto, tela.querySelector(".bTermo"));
 }
 // troca o conteúdo mantendo abertos os <details data-id> que estavam abertos
-// e mantém a roda girando sem saltos: a roda redesenhada continua do mesmo ângulo
-// (atraso negativo = tempo que a roda antiga já tinha girado), sem repetir a entrada.
 function trocarHtml(alvo, html) {
   const abertos = new Set([...alvo.querySelectorAll("details[data-id][open]")].map(d => d.dataset.id));
-  // tempo da animação contínua da roda antiga (recolocar o elemento antigo não serve: voltar ao DOM reinicia as animações)
-  // (tempo ativo = tempo local menos o atraso, que já é negativo numa roda redesenhada)
-  const giro = Math.max(0, ...(alvo.querySelector(".bRoda")?.getAnimations({subtree: true}) || [])
-    .map(a => a.effect?.getComputedTiming?.()).filter(t => t && t.iterations === Infinity && t.localTime != null)
-    .map(t => t.localTime - t.delay));
   alvo.innerHTML = html;
   alvo.querySelectorAll("details[data-id]").forEach(d => { if (abertos.has(d.dataset.id)) d.open = true; });
-  const nova = alvo.querySelector(".bRoda");
-  if (!nova || !giro) return;
-  nova.classList.add("seguir");
-  nova.style.setProperty("--desde", `${-giro / 1000}s`);
 }
 
 // animações do contexto (efeitos.js, se existir): compactou (queda de 20 pontos ou contexto.compactada) e sobrecarga (≥ 75%)
@@ -873,7 +881,7 @@ function modalNovo() {
 
 // ------------------------------------------------------------------ versão das telas e do app Android
 // versao.json (montar.py) diz o que está publicado. As telas são trocadas aqui mesmo; o APK, o Android baixa e instala.
-const VERSAO = {telas: "08aba57080", data: "27/12/2026"};
+const VERSAO = {telas: "7fbe8840f2", data: "27/12/2026"};
 // o app Android abre com ?app=<código>; até a 1.0.1 ele não dizia a versão (vale 0)
 { const cod = new URLSearchParams(location.search).get("app");
   if (/^\d+$/.test(cod || "")) sessionStorage.setItem("bolso.app", cod);

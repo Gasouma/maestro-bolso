@@ -32,7 +32,7 @@ function folhagem(x, y, r, rs, extra = ""){
 
 function fxFaixa(alvo){
   if (!alvo.classList.contains("painel")) return null;
-  const r = alvo.getBoundingClientRect(), cab = alvo.querySelector(".pcab"), ent = alvo.querySelector(".pentrada");
+  const r = alvo.getBoundingClientRect(), cab = alvo.querySelector(".pcab"), ent = alvo.querySelector(".pcaixa:not([hidden])") || alvo.querySelector(".pentrada");
   const top = cab ? cab.getBoundingClientRect().bottom - r.top : 0, bottom = ent ? r.bottom - ent.getBoundingClientRect().top : 0;
   return {top, bottom, H: r.height - top - bottom};
 }

@@ -104,10 +104,6 @@ const nomeAg = n => APELIDOS[temaAtual()]?.[n] || n;
 
 const titAg = n => nomeAg(n) === n ? n : `${nomeAg(n)} (${n})`;
 
-const POS_ATIVOS = {};
-
-function posAtivo(chave, rMin, rMax){ return POS_ATIVOS[chave] ||= {a: Math.random() * 2 * Math.PI, r: rMin + Math.random() * (rMax - rMin)}; }
-
 function engrenagem(cx, cy, r, n, h){  // contorno de engrenagem com n dentes trapezoidais
   const passo = 2 * Math.PI / n, pt = (a, rr) => `${(cx + rr * Math.sin(a)).toFixed(1)},${(cy - rr * Math.cos(a)).toFixed(1)}`;
   let d = "";
@@ -116,169 +112,189 @@ function engrenagem(cx, cy, r, n, h){  // contorno de engrenagem com n dentes tr
   return d + "Z";
 }
 
-function instAtivos(itens, c){
-  const L = [];
-  itens.forEach((g, k) => { const n = g.principal ? (c?.estado === "trabalhando" ? 1 : 0) : (g.ativos || 0);
-    for (let i = 0; i < Math.min(n, 4); i++) L.push({nome: g.nome, k, i, cor: corAgente(k), chave: g.nome + "#" + i}); });
-  return L.slice(0, 8);
+const MASCOTES = {
+  claude: {nome: "Tico", desenho: cor => { const c = cor || "#e8793a", l = 'stroke="#5a2408" stroke-width="1.3" stroke-linejoin="round"'; return `<g class="msPerna a"><path d="M-7.500 -10h5v6.500h2V0h-8.500v-3.500h1.500z" fill="#6b5a50" ${l}/></g><g class="msPerna b"><path d="M2 -10h5v6.500h2.500V0H1v-3.500h1z" fill="#8a7568" ${l}/></g>
+    <g class="msCorpo"><g class="msAntena"><path d="M1 -40V-47" stroke="#5a2408" stroke-width="1.800"/><circle cx="1" cy="-49" r="3.200" fill="#ffe3b8" ${l}/><circle class="rqLuz" cx="1" cy="-49" r="1.500" fill="#ff9a4d"/></g>
+      <path d="M-9 -23H10L8.500 -9Q8 -7 6 -7H-5Q-7 -7 -7.500 -9Z" fill="${c}" ${l}/><rect x="-3.500" y="-19" width="9.500" height="7.500" rx="2" fill="#ffe9d2" stroke="#5a2408" stroke-width=".9"/><path d="M-1.500 -14h2M-1.500 -16.500h5.500" stroke="#c4551c" stroke-width="1.200" stroke-linecap="round"/><circle class="rqLuz" cx="3.500" cy="-14" r="1.200" fill="#5fbf8a"/>
+      <rect x="-15.500" y="-35" width="4.500" height="8" rx="2" fill="#8a7568" ${l}/><rect x="-12.500" y="-41" width="28" height="18.500" rx="7" fill="${c}" ${l}/><path d="M-8 -38.500Q-4 -39.700 1 -39.500" fill="none" stroke="#fff" stroke-width="1.500" stroke-linecap="round" opacity=".55"/><rect x="-6.500" y="-37" width="21" height="11" rx="4.500" fill="#2b1710" stroke="#5a2408" stroke-width=".9"/>
+      <g class="msAbertos" fill="#ffd9a8"><circle cx="0" cy="-32.300" r="2.300"/><circle cx="8.500" cy="-32.300" r="2.300"/></g><path class="msFechados" d="M-2.300 -32q2.300 2 4.600 0M6.200 -32q2.300 2 4.600 0" fill="none" stroke="#ffd9a8" stroke-width="1.500" stroke-linecap="round"/><path d="M2.700 -28.800q1.600 1.200 3.200 0" fill="none" stroke="#ffd9a8" stroke-width="1.200" stroke-linecap="round"/></g>
+    <g class="msBraco"><path d="M-10 -21q-5.500 3 -4.500 8" fill="none" stroke="#8a7568" stroke-width="3.200" stroke-linecap="round"/><path d="M-17 -9.500q-.5 -4 2.500 -4t2.500 4" fill="none" stroke="${c}" stroke-width="2.300" stroke-linecap="round"/><circle cx="-10" cy="-20.500" r="2.500" fill="${c}" stroke="#5a2408" stroke-width="1"/></g>`; }},
+  steampunk: {nome: "Corda", desenho: cor => `<path class="msAntena" d="M-15 -8Q-27 -6 -25 -17Q-24 -22 -29 -23" fill="none" stroke="#b8703f" stroke-width="2" stroke-linecap="round"/>
+    <g class="msPerna a"><circle cx="-7" cy="-4" r="4" fill="#6e4519" stroke="#f6e2ab" stroke-width="1.2"/><path d="M-7 -7.500V-.500M-10.5 -4H-3.5" stroke="#f6e2ab" stroke-width=".9"/></g><g class="msPerna b"><circle cx="7" cy="-4" r="4" fill="#6e4519" stroke="#f6e2ab" stroke-width="1.2"/><path d="M7 -7.500V-.500M3.5 -4H10.5" stroke="#f6e2ab" stroke-width=".9"/></g>
+    <g class="msCorpo"><g class="msChave"><path d="M-6 -23V-31" stroke="#8a5d23" stroke-width="2.2"/><circle cx="-9.5" cy="-33" r="3.2" fill="none" stroke="#f0c878" stroke-width="2.2"/><circle cx="-2.5" cy="-33" r="3.2" fill="none" stroke="#f0c878" stroke-width="2.2"/></g>
+      <path d="M-17 -6C-18 -22 -4 -27 6 -22C13 -20 20 -13 22 -8Q22 -5 18 -5H-14Q-17 -5 -17 -6Z" fill="${cor || "#d6a95a"}" stroke="#3a2510" stroke-width="1.4"/><path d="M-3 -24.500Q-7 -14 -3 -5" fill="none" stroke="#3a2510" stroke-width="1" opacity=".6"/>
+      <g fill="#3a2510"><circle cx="-12" cy="-10" r="1"/><circle cx="-10" cy="-18" r="1"/><circle cx="0" cy="-9" r="1"/></g><circle cx="5" cy="-25" r="6" fill="#b8703f" stroke="#3a2510" stroke-width="1.4"/><circle cx="5" cy="-25" r="3" fill="#f1c9a0"/>
+      <g class="msAbertos"><circle cx="12" cy="-14" r="2.6" fill="#fff3cf" stroke="#3a2510"/><circle cx="12.7" cy="-14" r="1.2" fill="#1a0f06"/></g><path class="msFechados" d="M9.5 -14q2.5 2 5 0" fill="none" stroke="#3a2510" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="22" cy="-8" r="2.2" fill="#8c2f2a"/><path d="M17 -8l-6 -2M17 -7l-6 1.5" stroke="#3a2510" stroke-width=".7"/></g><path class="msBraco" d="M2 -9q5 1 6 -3" fill="none" stroke="#8a5d23" stroke-width="3" stroke-linecap="round"/>`},
+  reator: {nome: "Faísca", desenho: cor => `<g class="msPerna a"><path d="M-9 -9h7v6l1 3h-9z" fill="#1d3345" stroke="#5ff3ff" stroke-width=".9"/></g><g class="msPerna b"><path d="M2 -9h7v6l2 3h-10z" fill="#2a475d" stroke="#5ff3ff" stroke-width=".9"/></g>
+    <g class="msCorpo"><path class="msAntena" d="M-9 -20Q-19 -23 -25 -17Q-20 -16 -26 -11Q-16 -12 -9 -16Z" fill="#c4161c" stroke="#6e0a0e" stroke-width="1"/>
+      <rect x="-11" y="-20" width="22" height="13" rx="5" fill="#34566e" stroke="#0a1a26" stroke-width="1.4"/><path d="M-6 -11h12" stroke="#f2c14e" stroke-width="2" stroke-linecap="round"/>
+      <path d="M-13 -22V-29Q-13 -39 0 -39Q14 -39 14 -28V-22Q14 -19 10 -19H-9Q-13 -19 -13 -22Z" fill="${cor || "#4b7592"}" stroke="#0a1a26" stroke-width="1.4"/><rect x="-3" y="-32" width="17.5" height="8" rx="4" fill="#04141f"/>
+      <g class="msAbertos" fill="#5ff3ff"><rect x="1" y="-30" width="3" height="4" rx="1.5"/><rect x="8" y="-30" width="3" height="4" rx="1.5"/></g><path class="msFechados" d="M0 -28h4M7 -28h4" stroke="#5ff3ff" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M-4 -39L-7 -46" stroke="#0a1a26" stroke-width="1.8"/><path d="M-7 -52l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.500z" fill="#f2c14e"/></g><path class="msBraco" d="M-9 -17q-6 2 -5 8" fill="none" stroke="#2a475d" stroke-width="4" stroke-linecap="round"/>`},
+};
+
+const ROSQUINHAS = {
+  claude: {c5: "#d97757", cs: "#e8c9ae", ca: "#7fb069", trilho: "#ffffff1c", miolo: "#262421", texto: "#faf9f5", base: () => `<circle cx="150" cy="158" r="114" fill="#30302e"/>`},
+  steampunk: {c5: "#e08a4a", cs: "#9cc3d6", ca: "#5fbf8a", trilho: "#00000088", miolo: "#120b05", texto: "#f6e2ab", base: () => `<path d="${engrenagem(150, 158, 112, 40, 5)}" fill="url(#gLatao)" stroke="#2a1a08"/>
+    <circle cx="150" cy="158" r="107" fill="#1a1007"/><circle cx="150" cy="158" r="64.5" fill="none" stroke="url(#gLatao)" stroke-width="3"/>`},
+  // aro de armadura (chapas vermelhas, filetes dourados e parafusos acesos), mira de visor por fora e as 10 bobinas do reator no centro
+  reator: {c5: "#5ff3ff", cs: "#b9d7ea", ca: "#ff5a4a", trilho: "#5ff3ff1c", miolo: "#04121c", texto: "#e8feff", gomos: true, num: 26, linhas: [153, 168, 183], est: 7.6,
+    base: () => { const em = (r, g) => { const a = g * Math.PI / 180; return [(150 + r * Math.sin(a)).toFixed(1), (158 - r * Math.cos(a)).toFixed(1)]; };
+      const chapa = (g0, g1, r0, r1) => `M${em(r0, g0)}L${em(r1, g0 + 1.5)}A${r1} ${r1} 0 0 1 ${em(r1, g1 - 1.5)}L${em(r0, g1)}A${r0} ${r0} 0 0 0 ${em(r0, g0)}Z`;
+      return `<defs><linearGradient id="rqChapa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5b4d"/><stop offset=".35" stop-color="#b3141b"/><stop offset=".7" stop-color="#6d080d"/><stop offset="1" stop-color="#c92a26"/></linearGradient>
+        <linearGradient id="rqOuro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".4" stop-color="#e0a93a"/><stop offset=".75" stop-color="#8a5a14"/><stop offset="1" stop-color="#ffd977"/></linearGradient></defs>
+      <g class="rqMira" fill="none" stroke="#5ff3ff"><circle cx="150" cy="158" r="131" stroke-width="1" opacity=".35" stroke-dasharray="2 5"/><path d="M${em(136, 18)}A136 136 0 0 1 ${em(136, 62)}M${em(136, 198)}A136 136 0 0 1 ${em(136, 242)}" stroke-width="2.2" opacity=".75"/>
+        <path d="M${em(136, 108)}A136 136 0 0 1 ${em(136, 126)}M${em(136, 288)}A136 136 0 0 1 ${em(136, 306)}" stroke="#ff5a4a" stroke-width="2.2" opacity=".8"/></g>
+      <circle cx="150" cy="158" r="123" fill="#05080c" stroke="url(#rqOuro)" stroke-width="2.5"/>
+      ${[...Array(8)].map((_, i) => `<path d="${chapa(i * 45 + 2, i * 45 + 43, 108.5, 121)}" fill="url(#rqChapa)" stroke="#2a0406" stroke-width=".8"/><path d="${chapa(i * 45 + 16, i * 45 + 29, 111.5, 118)}" fill="url(#rqOuro)" stroke="#3a2406" stroke-width=".6"/>`).join("")}
+      ${[...Array(8)].map((_, i) => { const [x, y] = em(114.7, i * 45); return `<circle cx="${x}" cy="${y}" r="3.6" fill="#0b2a38" stroke="url(#rqOuro)" stroke-width="1.3"/><circle class="rqLuz" cx="${x}" cy="${y}" r="1.7" fill="#bff9ff"/>`; }).join("")}
+      <circle cx="150" cy="158" r="107" fill="#061722" stroke="url(#rqOuro)" stroke-width="1.4"/>
+      ${[...Array(60)].map((_, i) => `<path d="M${em(88, i * 6)}L${em(i % 5 ? 86.6 : 85, i * 6)}" stroke="#5ff3ff" stroke-width=".8" opacity="${i % 5 ? .4 : .9}"/>`).join("")}`; },
+    centro: estado => { const em = (r, g) => { const a = g * Math.PI / 180; return [(150 + r * Math.sin(a)).toFixed(1), (158 - r * Math.cos(a)).toFixed(1)]; };
+      return `<circle cx="150" cy="158" r="62" fill="none" stroke="url(#rqOuro)" stroke-width="2"/><g class="rqBobinas ${estado}">${[...Array(10)].map((_, i) => { const g = i * 36;
+        return `<path d="M${em(60, g - 13)}A60 60 0 0 1 ${em(60, g + 13)}L${em(51.5, g + 10)}A51.5 51.5 0 0 0 ${em(51.5, g - 10)}Z" fill="#8ff3ff" opacity=".85"/><path d="M${em(60.5, g - 5)}L${em(51, g - 4)}M${em(60.5, g)}L${em(51, g)}M${em(60.5, g + 5)}L${em(51, g + 4)}" stroke="#8a5a14" stroke-width="2"/>`; }).join("")}</g>
+      <circle cx="150" cy="158" r="50" fill="#041019" stroke="#bff9ff" stroke-width="1.6" class="rqNucleo"/><path d="M${em(49, 0)}L${em(49, 120)}L${em(49, 240)}Z" fill="none" stroke="#5ff3ff" stroke-width="1" opacity=".16"/>`; }},
+};
+
+const PT = (r, g) => { const a = g * Math.PI / 180; return `${(150 + r * Math.sin(a)).toFixed(1)} ${(158 - r * Math.cos(a)).toFixed(1)}`; };
+
+const PX = (r, g) => PT(r, g).split(" ");
+
+const volta = (n, f) => [...Array(n)].map((_, i) => f(i * 360 / n, i)).join("");
+
+const olhos = (x1, x2, y, r, cor) => `<g class="msAbertos" fill="${cor}"><circle cx="${x1}" cy="${y}" r="${r}"/><circle cx="${x2}" cy="${y}" r="${r}"/></g><path class="msFechados" d="M${x1 - 2} ${y}q2 2 4 0M${x2 - 2} ${y}q2 2 4 0" fill="none" stroke="${cor}" stroke-width="1.4" stroke-linecap="round"/>`;
+
+Object.assign(MASCOTES, {
+  padrao: {nome: "Allegro", desenho: cor => `<g class="msPerna a"><path d="M-7 -11h6v8l3 3h-9z" fill="#0c100d" stroke="#d6a95a" stroke-width=".7"/></g><g class="msPerna b"><path d="M1 -11h6v8l3 3h-9z" fill="#1c241f" stroke="#d6a95a" stroke-width=".7"/></g>
+    <g class="msCorpo"><path d="M-8 -26Q0 -30 9 -26L10 -9H4L0 -13 -5 -8 -15 -3Q-11 -14 -8 -26Z" fill="${cor || "#2f7a58"}" stroke="#0c1a13" stroke-width="1.3"/><path d="M1 -27L8 -26 7 -13 4 -12Z" fill="#fbf3df"/><path d="M4 -26l-4 -2.500v5zM4 -26l4 -2.500v5z" fill="#c0392b"/>
+      <circle cx="2" cy="-36" r="8.600" fill="#f0c9a0" stroke="#0c1a13" stroke-width="1.2"/><path class="msAntena" d="M-5 -30Q-13 -31 -11 -36Q-15 -41 -9 -43Q-9 -49 -3 -47Q1 -52 6 -47Q11 -48 10 -42Q4 -45 0 -40Q-1 -34 -5 -30Z" fill="#fbf6ea" stroke="#0c1a13" stroke-width=".9"/>
+      ${olhos(4, 9, -37, 1.4, "#1a140a")}<path d="M3 -31.500q2 -2 3.500 -.500q1.500 -1.500 3.500 .500" fill="none" stroke="#fbf6ea" stroke-width="2" stroke-linecap="round"/></g>
+    <g class="msBraco msBate"><path d="M4 -23Q9 -17 14 -22" fill="none" stroke="${cor || "#3d9670"}" stroke-width="4.200" stroke-linecap="round"/><path d="M14 -22L25 -35" stroke="#f6e2ab" stroke-width="1.700" stroke-linecap="round"/><circle cx="14.500" cy="-22.500" r="2.400" fill="#f0c9a0"/></g>`},
+  abismo: {nome: "Lume", voa: true, desenho: cor => `<g class="msCorpo"><path class="msRabo" d="M-13 -20L-26 -31Q-21 -20 -26 -9Z" fill="${cor || "#2a8f86"}" stroke="#021614" stroke-width="1.3" stroke-linejoin="round"/><path d="M-6 -31L-2 -39 5 -34Z" fill="#124a48" stroke="#021614"/>
+      <path d="M-15 -20C-12 -35 9 -39 18 -25C21 -20 20 -14 16 -11C7 -3 -11 -6 -15 -20Z" fill="${cor || "#1d7f78"}" stroke="#021614" stroke-width="1.400"/><path d="M-8 -12C-2 -5 9 -6 15 -11C12 -9 -2 -8 -8 -12Z" fill="#c9fff5" opacity=".45"/>
+      <path d="M19 -18Q11 -11 4 -15L6 -11Q12 -7 17 -12Z" fill="#021614"/><path d="M8 -13.500l1.500 3 1.500-3.500 1.600 3 1.500-4" fill="none" stroke="#f3fffb" stroke-width="1.200" stroke-linejoin="round"/>
+      <g class="msAbertos"><circle cx="9" cy="-24" r="4.200" fill="#f3fffb" stroke="#021614"/><circle cx="10.500" cy="-24" r="2" fill="#021614"/></g><path class="msFechados" d="M5 -24q4 3.500 8 0" fill="none" stroke="#021614" stroke-width="1.700" stroke-linecap="round"/>
+      <g fill="#7fe3d5" opacity=".8"><circle cx="-6" cy="-22" r="1.200"/><circle cx="-2" cy="-26" r="1"/><circle cx="-9" cy="-18" r=".9"/></g>
+      <g class="msAntena"><path d="M4 -35Q9 -50 20 -44" fill="none" stroke="#5fd4c4" stroke-width="1.800" stroke-linecap="round"/><circle cx="21" cy="-42" r="7" fill="#fff6b0" opacity=".22"/><circle class="rqLuz" cx="21" cy="-42" r="3.400" fill="#fff6b0"/></g></g><path class="msBraco" d="M-3 -17Q-10 -12 -7 -6Q0 -8 1 -15Z" fill="#5fd4c4" stroke="#021614"/>`},
+  sintetizador: {nome: "Neon", desenho: cor => { const c = cor || "#ff2fb9"; return `<path class="msAntena" d="M-13 -9Q-25 -11 -21 -23Q-19 -29 -24 -31" fill="none" stroke="#2de2e6" stroke-width="2.600" stroke-linecap="round"/>
+    <g class="msPerna a"><path d="M-11 -8h5v8h-5z" fill="#1a0636" stroke="${c}" stroke-width="1.300"/></g><g class="msPerna b"><path d="M4 -8h5v8h-5z" fill="#1a0636" stroke="${c}" stroke-width="1.300"/></g>
+    <g class="msCorpo"><path d="M-15 -6V-12Q-14 -21 -4 -21H8Q12 -19 12 -6Z" fill="#2a0f5a" stroke="${c}" stroke-width="1.600"/><path d="M-10 -9H7M-11 -12.500H8M-10 -16H7" stroke="#2de2e6" stroke-width=".9" opacity=".65"/>
+      <path d="M-1 -20V-42L6 -35H14L21 -42V-23Q18 -15 10 -15Q2 -15 -1 -20Z" fill="#1a0636" stroke="${c}" stroke-width="1.700" stroke-linejoin="round"/><path d="M1.500 -37l3 3M18.500 -37l-3 3" stroke="#f9c80e" stroke-width="1.300"/>
+      <g class="msAbertos"><path d="M0 -31H20.500V-27Q18 -23 14 -24L10.500 -28 7 -24Q2 -23 0 -27Z" fill="#2de2e6"/><path d="M3 -29.500l3 4M14 -29.500l3 4" stroke="#fff" stroke-width="1.300"/></g><path class="msFechados" d="M3 -27q2.500 2.500 5 0M13 -27q2.500 2.500 5 0" fill="none" stroke="#2de2e6" stroke-width="1.600" stroke-linecap="round"/>
+      <path d="M9 -20.500h3l-1.500 1.700z" fill="#f9c80e"/></g><path class="msBraco" d="M-3 -14q-5 3 -4 8" fill="none" stroke="${c}" stroke-width="3.200" stroke-linecap="round"/>`; }},
+  zen: {nome: "Koi", voa: true, desenho: cor => { const c = cor || "#d6452f"; return `<g class="msCorpo"><path class="msRabo" d="M-13 -20Q-19 -32 -29 -31Q-23 -20 -29 -9Q-19 -9 -13 -20Z" fill="${c}" stroke="#4a1a12" stroke-width="1"/><path d="M-4 -28Q1 -37 9 -34L8 -27Z" fill="${c}" stroke="#4a1a12" stroke-width="1"/>
+      <path d="M-16 -20C-7 -33 13 -33 22 -21C13 -9 -7 -9 -16 -20Z" fill="#fff6ea" stroke="#4a1a12" stroke-width="1.300"/><path d="M-9 -26Q-1 -33 6 -30Q6 -23 -1 -22Q-7 -21 -9 -26ZM9 -29Q15 -28 18 -24Q13 -22 10 -25ZM-8 -16Q-2 -19 2 -15Q-2 -11 -8 -16Z" fill="${c}"/>
+      <path d="M1 -14q3 -3 6 0M6 -17q3 -3 6 0M1 -19.500q3 -3 6 0" fill="none" stroke="#c9a98a" stroke-width=".9"/><path d="M19 -17Q24 -15 25 -11M17 -16Q19 -12 18 -9" fill="none" stroke="#4a1a12" stroke-width="1" stroke-linecap="round"/>
+      <circle class="msAbertos" cx="15.500" cy="-22" r="2" fill="#1d1410"/><path class="msFechados" d="M13 -22q2.500 2.300 5 0" fill="none" stroke="#1d1410" stroke-width="1.500" stroke-linecap="round"/></g><path class="msBraco" d="M3 -14Q-4 -9 -2 -3Q6 -5 7 -13Z" fill="${c}" stroke="#4a1a12" stroke-width=".9" opacity=".92"/>`; }},
+  programador: {nome: "Quack", desenho: cor => { const c = cor || "#f7cf3c"; return `<g class="msPerna a"><path d="M-6 -5v3l5 2h-8z" fill="#e07a1f"/></g><g class="msPerna b"><path d="M4 -5v3l5 2h-8z" fill="#f08a2c"/></g>
+    <g class="msCorpo"><path d="M-18 -13Q-22 -20 -20 -26Q-14 -20 -6 -20H5Q15 -18 13 -10Q11 -3 -2 -3Q-14 -3 -18 -13Z" fill="${c}" stroke="#5a430a" stroke-width="1.300"/><path class="msAntena" d="M4 -38Q1 -44 6 -46Q5 -42 9 -44Q8 -40 8 -38Z" fill="${c}" stroke="#5a430a" stroke-width="1"/>
+      <circle cx="6" cy="-29" r="10" fill="${c}" stroke="#5a430a" stroke-width="1.300"/><path d="M14 -30Q23 -30 23 -26.500Q19 -23.500 13 -25Z" fill="#f08a2c" stroke="#7a3d08" stroke-width="1"/><path d="M15 -27H21.500" stroke="#7a3d08" stroke-width=".8"/>
+      <circle cx="10" cy="-32" r="4" fill="none" stroke="#1e1e1e" stroke-width="1.300"/><path d="M6 -32H-3" stroke="#1e1e1e" stroke-width="1.300"/><circle class="msAbertos" cx="10.500" cy="-32" r="1.700" fill="#1e1e1e"/><path class="msFechados" d="M8 -32q2 2 4 0" fill="none" stroke="#1e1e1e" stroke-width="1.400"/></g>
+    <path class="msBraco" d="M-6 -16Q-13 -14 -12 -8Q-4 -6 0 -12Z" fill="${c}" stroke="#5a430a" stroke-width="1.200"/>`; }},
+  classico: {nome: "Vivace", desenho: cor => { const c = cor || "#8c1f2e"; return `<g class="msPerna a"><path d="M-5 -10L-13 -15 -9 0H-4" fill="none" stroke="#5f7a2c" stroke-width="2.800" stroke-linejoin="round" stroke-linecap="round"/></g><g class="msPerna b"><path d="M4 -10V0H9" fill="none" stroke="#7d9a3e" stroke-width="2.800" stroke-linejoin="round" stroke-linecap="round"/></g>
+    <g class="msCorpo"><path d="M-5 -25Q-20 -16 -16 -2Q-6 -7 -1 -22Z" fill="#dfe9b4" stroke="#5f7a2c" opacity=".9"/><path d="M-7 -8Q-10 -24 1 -27Q11 -24 9 -8Q1 -4 -7 -8Z" fill="${c}" stroke="#2a0a0e" stroke-width="1.300"/><path d="M3 -26L8 -23 7 -9 4 -9Z" fill="#f5ecd7"/><path d="M4 -26l-4 -2.500v5zM4 -26l4 -2.500v5z" fill="#e6c97a" stroke="#5e4416" stroke-width=".6"/>
+      <g class="msAntena" fill="none" stroke="#5f7a2c" stroke-width="1.400" stroke-linecap="round"><path d="M1 -41Q-3 -52 -12 -51"/><path d="M6 -42Q8 -53 16 -53"/></g><ellipse cx="3" cy="-35" rx="9.500" ry="8.500" fill="#9dbb55" stroke="#3b4d18" stroke-width="1.300"/>
+      ${olhos(4, 10, -36, 2, "#1d2608")}<path d="M5 -31q2.500 2 5 0" fill="none" stroke="#3b4d18" stroke-width="1.200" stroke-linecap="round"/>
+      <path d="M8 -22Q11 -26 14 -22Q17 -21 17 -17Q18 -12 14 -11Q9 -11 9 -15Q6 -18 8 -22Z" fill="#a8602a" stroke="#3a1a08" stroke-width="1"/><path d="M14 -22L20 -31" stroke="#3a1a08" stroke-width="2" stroke-linecap="round"/><path d="M12.500 -13L20 -30" stroke="#f5ecd7" stroke-width=".6"/></g>
+    <g class="msBraco msBate"><path d="M3 -20Q6 -13 10 -13" fill="none" stroke="#7d9a3e" stroke-width="2.600" stroke-linecap="round"/><path d="M7 -9L25 -21" stroke="#f0dc9c" stroke-width="1.500" stroke-linecap="round"/></g>`; }},
+  matrix: {nome: "Bit", desenho: cor => { const c = cor || "#eafff0"; return `<circle cx="-14" cy="-10" r="4.500" fill="#fff" stroke="#00b82e" stroke-width="1"/><g class="msPerna a"><path d="M-9 -7h6l2 7h-9z" fill="#b6ffc7" stroke="#007a1f" stroke-width="1"/></g><g class="msPerna b"><path d="M3 -7h6l3 7h-9z" fill="#dfffe8" stroke="#007a1f" stroke-width="1"/></g>
+    <g class="msCorpo"><path d="M-14 -5Q-16 -19 -3 -21H5Q12 -17 11 -5Z" fill="${c}" stroke="#007a1f" stroke-width="1.300"/><text x="-8" y="-9" font-family="Consolas,monospace" font-size="8" font-weight="700" fill="#007a1f">01</text>
+      <g class="msAntena"><path d="M2 -33Q-8 -50 -2 -53Q5 -52 6 -34Z" fill="${c}" stroke="#007a1f" stroke-width="1.300"/><path d="M2.500 -36Q-3 -47 -1 -49Q2 -48 4 -36Z" fill="#00ff41" opacity=".55"/><path d="M7 -34Q7 -52 13 -53Q18 -50 11 -33Z" fill="${c}" stroke="#007a1f" stroke-width="1.300"/><path d="M9 -36Q10 -48 13 -49Q14 -46 10.500 -36Z" fill="#00ff41" opacity=".55"/></g>
+      <ellipse cx="7" cy="-27" rx="10.500" ry="9" fill="${c}" stroke="#007a1f" stroke-width="1.300"/><g class="msAbertos"><rect x="2" y="-31" width="7" height="4.600" rx="1.500" fill="#021006"/><rect x="11" y="-31" width="6.500" height="4.600" rx="1.500" fill="#021006"/><path d="M9 -29.500h2M2 -29.500H-3" stroke="#021006" stroke-width="1.200"/><path d="M3.500 -30l1.500 2.500M12.500 -30l1.500 2.500" stroke="#00ff41" stroke-width="1"/></g>
+      <path class="msFechados" d="M3 -28q2.300 2.300 4.600 0M12 -28q2.200 2.300 4.400 0" fill="none" stroke="#021006" stroke-width="1.500" stroke-linecap="round"/><path d="M9.500 -24h3l-1.500 1.800z" fill="#ff8fa8"/></g><path class="msBraco" d="M-2 -15q-4 4 -2 8" fill="none" stroke="#7de39a" stroke-width="4" stroke-linecap="round"/>`; }},
+});
+
+Object.assign(ROSQUINHAS, {
+  // tampo de veludo com aro de latão e a régua do metrônomo
+  padrao: {c5: "#5fbf8a", cs: "#f1e5c8", ca: "#8fc0d0", trilho: "#ffffff17", miolo: "#0f1c17", texto: "#f1e5c8", base: () => `<circle cx="150" cy="158" r="118" fill="#d6a95a"/><circle cx="150" cy="158" r="114.500" fill="#152820"/><circle cx="150" cy="158" r="116" fill="none" stroke="#5c4322" stroke-width="1"/>
+      ${volta(48, (g, i) => `<path d="M${PT(113.500, g)}L${PT(i % 4 ? 110.500 : 108, g)}" stroke="#f6e2ab" stroke-width="${i % 4 ? .8 : 1.800}" opacity="${i % 4 ? .55 : 1}"/>`)}${volta(4, g => { const [x, y] = PX(121, g + 45); return `<circle cx="${x}" cy="${y}" r="4.500" fill="#d6a95a" stroke="#5c4322"/><circle cx="${x}" cy="${y}" r="1.500" fill="#fff6dc"/>`; })}`,
+    centro: () => `<circle cx="150" cy="158" r="62" fill="none" stroke="#d6a95a" stroke-width="1.800"/><g stroke="#f1e5c8" stroke-width=".7" opacity=".16">${[0, 1, 2, 3, 4].map(i => `<path d="M${102 + Math.abs(2 - i)} ${203 + i * 3}H${198 - Math.abs(2 - i)}"/>`).join("")}</g>`},
+  // escotilha de submarino: casco parafusado, água, sonar varrendo e bolhas
+  abismo: {c5: "#4fe0d2", cs: "#c49bff", ca: "#9fe8ff", trilho: "#5ff0e01c", miolo: "#021a1c", texto: "#dff7f3", base: () => `<defs><linearGradient id="rqCasco" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d6fff8"/><stop offset=".3" stop-color="#4fb8ac"/><stop offset=".65" stop-color="#124a48"/><stop offset="1" stop-color="#7fe3d5"/></linearGradient>
+        <radialGradient id="rqAgua" cy=".3"><stop offset="0" stop-color="#0b4a55"/><stop offset="1" stop-color="#02141a"/></radialGradient></defs><circle cx="150" cy="158" r="124" fill="url(#rqCasco)" stroke="#021614" stroke-width="1.500"/><circle cx="150" cy="158" r="109" fill="url(#rqAgua)" stroke="#021614" stroke-width="2"/>
+      ${volta(12, g => { const [x, y] = PX(116.500, g + 15); return `<circle cx="${x}" cy="${y}" r="4.200" fill="#1d6f69" stroke="#021614" stroke-width="1"/><path d="M${x - 2.200} ${y}h4.400" stroke="#c9fff5" stroke-width="1.100" transform="rotate(${g} ${x} ${y})"/>`; })}
+      <g class="rqBolhas" fill="none" stroke="#c9fff5" stroke-width="1.100">${[[72, 215, 3.500], [226, 205, 2.600], [98, 240, 2.200], [205, 236, 4]].map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${r}" style="animation-delay:-${i * 1.1}s"/>`).join("")}</g>`,
+    centro: () => `<g class="rqSonar"><path d="M150 158L${PT(60, 0)}A60 60 0 0 1 ${PT(60, 50)}Z" fill="#4fe0d2" opacity=".16"/><path d="M150 158L${PT(60, 50)}" stroke="#c9fff5" stroke-width="1" opacity=".6"/></g><g fill="none" stroke="#4fe0d2" opacity=".22"><circle cx="150" cy="158" r="24"/><circle cx="150" cy="158" r="42"/></g><circle cx="150" cy="158" r="62" fill="none" stroke="url(#rqCasco)" stroke-width="2"/>`},
+  // tubos de neon e o sol listrado sobre a grade
+  sintetizador: {c5: "#ff2fb9", cs: "#2de2e6", ca: "#b98aff", trilho: "#ffffff14", miolo: "#12052a", texto: "#ffffff", gomos: true, linhas: [152, 169, 185], base: () => `<circle cx="150" cy="158" r="118" fill="#0d0221" stroke="#2de2e6" stroke-width="2.200" class="rqNeon"/><circle cx="150" cy="158" r="112.500" fill="none" stroke="#ff2fb9" stroke-width="1.800" class="rqNeon"/>
+      ${volta(32, (g, i) => `<path class="rqLuz" style="animation-delay:-${(i % 8) * .22}s" d="M${PT(121, g)}L${PT(i % 4 ? 125 : 130, g)}" stroke="${i % 2 ? "#ff2fb9" : "#2de2e6"}" stroke-width="2.600" stroke-linecap="round"/>`)}`,
+    centro: () => `<defs><clipPath id="rqSol"><circle cx="150" cy="158" r="60"/></clipPath><linearGradient id="rqSolC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f9c80e"/><stop offset="1" stop-color="#ff2fb9"/></linearGradient></defs><g clip-path="url(#rqSol)"><circle cx="150" cy="196" r="34" fill="url(#rqSolC)" opacity=".2"/>
+      ${[0, 1, 2, 3].map(i => `<path d="M95 ${188 + i * 7}H205" stroke="#12052a" stroke-width="${1.800 + i * .7}"/>`).join("")}<path d="M90 198H210M90 206H210M150 192V220M130 192L110 220M170 192L190 220" stroke="#b03ad8" stroke-width=".9" opacity=".6"/></g><circle cx="150" cy="158" r="62" fill="none" stroke="#ff2fb9" stroke-width="1.500" class="rqNeon"/>`},
+  // jardim de pedras: moldura de madeira, areia rastelada, musgo e um galho de cerejeira
+  zen: {c5: "#5f8a4a", cs: "#d8708c", ca: "#4f7ea0", trilho: "#3a2f1a26", miolo: "#3a3732", texto: "#f7f0e2", base: () => `<defs><radialGradient id="rqAreia" cx=".42" cy=".36"><stop offset="0" stop-color="#efe5cd"/><stop offset="1" stop-color="#c6b58d"/></radialGradient></defs><circle cx="150" cy="158" r="121" fill="#4a3220" stroke="#21150c" stroke-width="1.500"/><circle cx="150" cy="158" r="117" fill="none" stroke="#80603f" stroke-width="1.500"/><circle cx="150" cy="158" r="112" fill="url(#rqAreia)" stroke="#2b1c10" stroke-width="1.500"/>
+      ${[110, 107.500, 87, 74.500].map(r => `<circle cx="150" cy="158" r="${r}" fill="none" stroke="#8a7650" stroke-width=".8" opacity=".55"/>`).join("")}
+      <g><ellipse cx="57" cy="232" rx="17" ry="11" fill="#6d6a62" stroke="#33312c"/><path d="M43 228Q50 219 66 224Q60 230 43 228Z" fill="#7fa35a"/><ellipse cx="76" cy="243" rx="9" ry="6" fill="#89857b" stroke="#33312c"/></g>
+      <g fill="none" stroke="#4a2f1c" stroke-linecap="round"><path d="M276 246Q256 238 240 246" stroke-width="4"/><path d="M262 241Q256 228 246 226" stroke-width="2.400"/></g>${[[240, 245], [246, 225], [259, 233], [270, 243], [252, 249]].map(([x, y]) => `<g transform="translate(${x} ${y})" fill="#f7bccb" stroke="#c8708a" stroke-width=".5">${[0, 72, 144, 216, 288].map(a => `<ellipse cy="-3.600" rx="2.500" ry="3.600" transform="rotate(${a})"/>`).join("")}<circle r="1.400" fill="#f9e27a" stroke="none"/></g>`).join("")}`,
+    centro: () => `<circle cx="150" cy="158" r="61" fill="none" stroke="#1f1d1a" stroke-width="2"/><path d="M104 126Q122 101 152 100Q140 108 128 112Q114 118 104 126Z" fill="#7fa35a" opacity=".85"/>`},
+  // editor de código: plano, com réguas e chaves
+  programador: {c5: "#3794ff", cs: "#c586c0", ca: "#4ec9b0", trilho: "#ffffff12", miolo: "#1e1e1e", texto: "#d4d4d4", gomos: true, base: () => `<circle cx="150" cy="158" r="115" fill="#252526" stroke="#454545" stroke-width="1.500"/>${volta(60, (g, i) => `<path d="M${PT(112.500, g)}L${PT(i % 5 ? 110.500 : 108, g)}" stroke="${i % 5 ? "#5a5a5a" : "#9cdcfe"}" stroke-width="1"/>`)}
+      <g fill="none" stroke="#569cd6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M30 118Q18 118 18 132V146Q18 158 9 158Q18 158 18 170V184Q18 198 30 198"/><path d="M270 118Q282 118 282 132V146Q282 158 291 158Q282 158 282 170V184Q282 198 270 198"/></g>`,
+    centro: () => `<circle cx="150" cy="158" r="61.500" fill="none" stroke="#454545" stroke-width="1"/><rect class="rqCursor" x="146" y="203" width="8" height="2.500" fill="#4fc1ff"/>`},
+  // disco de vinil com aro de folha de ouro e as luzes do palco
+  classico: {c5: "#f5ecd7", cs: "#d08a62", ca: "#8fb0c4", trilho: "#ffffff12", miolo: "#5a1118", texto: "#f5ecd7", base: () => `<defs><linearGradient id="rqFolha" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6d8"/><stop offset=".35" stop-color="#e6c97a"/><stop offset=".65" stop-color="#8a6a24"/><stop offset="1" stop-color="#f0dc9c"/></linearGradient></defs><circle cx="150" cy="158" r="122" fill="url(#rqFolha)" stroke="#3d2a0c"/><circle cx="150" cy="158" r="111.500" fill="#0d0907" stroke="#3d2a0c" stroke-width="1.500"/>
+      ${[108.500, 86.500, 84.800, 74.700, 73].map(r => `<circle cx="150" cy="158" r="${r}" fill="none" stroke="#fff" stroke-width=".7" opacity=".14"/>`).join("")}<path d="M150 158L${PT(108, 35)}A108 108 0 0 1 ${PT(108, 58)}ZM150 158L${PT(108, 215)}A108 108 0 0 1 ${PT(108, 238)}Z" fill="#fff" opacity=".07"/>
+      ${volta(24, (g, i) => { const [x, y] = PX(116.800, g + 7.500); return `<circle class="rqLuz" style="animation-delay:-${(i % 6) * .3}s" cx="${x}" cy="${y}" r="2.300" fill="#fff3cf" stroke="#5e4416" stroke-width=".7"/>`; })}`,
+    centro: () => `<circle cx="150" cy="158" r="61.500" fill="none" stroke="url(#rqFolha)" stroke-width="2.500"/><circle cx="150" cy="158" r="56" fill="none" stroke="#e6c97a" stroke-width=".7"/><path d="M127 205Q150 219 173 205M127 111Q150 97 173 111" fill="none" stroke="#e6c97a" stroke-width="1" opacity=".7"/>`},
+  // código em volta e chuva digital no miolo
+  matrix: {c5: "#00ff41", cs: "#00d9f5", ca: "#b6ffc7", trilho: "#00ff411c", miolo: "#010a03", texto: "#d8ffe2", gomos: true, base: () => `<circle cx="150" cy="158" r="125" fill="#000" stroke="#00ff41" stroke-width="1.200"/><circle cx="150" cy="158" r="109" fill="none" stroke="#00ff41" stroke-width=".8" opacity=".5"/>
+      <g class="rqMira" fill="#00ff41" font-family="Consolas,'MS Gothic',monospace" font-size="10" text-anchor="middle">${volta(40, (g, i) => { const [x, y] = PX(117, g); return `<text x="${x}" y="${+y + 3.500}" transform="rotate(${g} ${x} ${y})" opacity="${[1, .45, .7, .3][i % 4]}">${"アイ7ウ0エ1オカ4キクZケ9コ:サシ1ス"[i % 20]}</text>`; })}</g>`,
+    centro: () => `<defs><clipPath id="rqChuvaC"><circle cx="150" cy="158" r="60"/></clipPath></defs><g clip-path="url(#rqChuvaC)" fill="#00ff41" font-family="Consolas,'MS Gothic',monospace" font-size="9">${[100, 113, 126, 139, 152, 165, 178, 191].map((x, i) => `<g class="rqChuva" style="animation-duration:${3.200 + i % 3}s;animation-delay:-${i * 1.300 % 4}s" opacity=".2">${[..."01ア7エ0ケ1"].map((c, j) => `<text x="${x}" y="${100 + j * 11}">${c}</text>`).join("")}</g>`).join("")}</g><circle cx="150" cy="158" r="61.500" fill="none" stroke="#00ff41" stroke-width="1.200" opacity=".8"/>`},
+});
+
+const FRASE_ROSQ = {trabalhando: "Trabalhando", esperando: "Precisa de você", terminou: "Terminou", parado: "Descansando"};
+
+function rosquinha({tema, estado, tokens, janelas, ativos = [], mascote = true, margem = false}){
+  const T = ROSQUINHAS[tema], M = MASCOTES[tema], agora = Date.now() / 1000, pct = n => janelas.find(j => j.nome === n)?.pct;
+  const total = tokens == null ? "–" : fmt(tokens);   // null: ainda não há contagem de hoje (Maestro de bolso)
+  // atraso negativo pelo relógio: ao redesenhar, a volta continua do mesmo ponto
+  const desde = s => `animation-duration:${s}s;animation-delay:-${(agora % s).toFixed(2)}s`;
+  const anel = (r, larg, p, cor, gomos) => { const id = "rq" + tema + r, nivel = p >= 90 ? "var(--rqCritico)" : p >= 75 ? "var(--rqAtencao)" : cor;
+    return `${gomos ? `<mask id="${id}"><circle cx="150" cy="158" r="${r}" fill="none" stroke="#fff" stroke-width="${larg}" pathLength="120" stroke-dasharray="2.3 .7"/></mask>` : ""}<g${gomos ? ` mask="url(#${id})"` : ""}>
+      <circle cx="150" cy="158" r="${r}" fill="none" stroke="${T.trilho}" stroke-width="${larg}"/>${p >= .5 ? `<circle cx="150" cy="158" r="${r}" fill="none" style="stroke:${nivel}" stroke-width="${larg}" stroke-linecap="${gomos ? "butt" : "round"}" pathLength="100" stroke-dasharray="${Math.min(p, 100).toFixed(1)} 101" transform="rotate(-90 150 158)"/>` : ""}</g>`; };
+  const boneco = (cor, esc_, ang, titulo) => `<g transform="rotate(${ang} 150 158)"><g transform="translate(150 45) scale(${esc_})"><title>${esc(titulo)}</title><g class="ms ${M.voa ? "voa" : ""} ${estado}">${M.desenho(cor)}</g></g></g>`;
+  const outros = ativos.filter(a => !a.principal);
+  const turma = mascote ? boneco("", 1.05, 0, M.nome) + outros.map((a, i) => boneco(a.cor, .72, -26 - i * 19, `${titAg(a.nome)} trabalhando`)).join("") : "";
+  const sinal = estado === "esperando" ? `<g class="rqBalao"><rect x="172" y="0" width="17" height="21" rx="6" fill="#ffc53d"/><path d="M174 17l-5 7 9-4z" fill="#ffc53d"/><path d="M180.5 5v7.500M180.5 16v.2" stroke="#2b1a00" stroke-width="3" stroke-linecap="round"/></g>`
+    : estado === "parado" ? `<g class="rqZs" style="fill:${T.texto}"><text x="172" y="22">z</text><text x="181" y="13">z</text></g>`
+    : estado === "terminou" ? `<g class="rqFesta">${[[122, 8, T.c5], [178, 5, T.cs], [112, 24, T.ca], [189, 22, T.c5], [133, 1, T.ca], [167, -4, T.cs]].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="${c}"/>`).join("")}</g>` : "";
+  return `<svg class="rosq" viewBox="${margem ? "-20 -14 340 344" : "0 -6 300 316"}" role="img" aria-label="${FRASE_ROSQ[estado]}. ${total} tokens hoje. 5 horas: ${pct("five_hour") ?? "sem dados"}%. Semana: ${pct("seven_day") ?? "sem dados"}%.">
+    ${T.base(estado)}${anel(97, 17, pct("five_hour") || 0, T.c5, T.gomos)}${anel(80, 9, pct("seven_day") || 0, T.cs)}
+    <circle cx="150" cy="158" r="69.5" fill="none" stroke="${T.trilho}" stroke-width="6"/>${estado === "trabalhando" ? `<circle class="rqGira" style="${desde(1.4)}" cx="150" cy="158" r="69.5" fill="none" stroke="${T.ca}" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="30 70"/>`
+      : estado !== "parado" ? `<circle cx="150" cy="158" r="69.5" fill="none" stroke="${estado === "esperando" ? "#ffc53d" : "#5fd08a"}" stroke-width="6"/>` : ""}
+    <circle cx="150" cy="158" r="61" fill="${T.miolo}"/>${T.centro ? T.centro(estado) : ""}<g text-anchor="middle" style="fill:${T.texto}"><text class="rqNum" x="150" y="${T.linhas?.[0] ?? 160}" ${T.num ? `style="font-size:${T.num}px"` : ""}>${total}</text><text class="rqLeg" x="150" y="${T.linhas?.[1] ?? 177}">TOKENS HOJE</text><text class="rqEst" x="150" y="${T.linhas?.[2] ?? 195}" ${T.est ? `style="font-size:${T.est}px"` : ""}>${FRASE_ROSQ[estado].toUpperCase()}</text></g>
+    <g class="${estado === "trabalhando" ? "rqVolta" : ""}" style="${estado === "trabalhando" ? desde(14) : ""}">${turma}</g>${mascote ? sinal : ""}</svg>`;
 }
 
-function astrolabio(itens, total, ativos = []){
-  const C0 = 150, tema = temaAtual(), pol = (r, a) => `${(C0 + r*Math.sin(a)).toFixed(1)},${(C0 - r*Math.cos(a)).toFixed(1)}`;
-  const xy = (r, a) => [C0 + r * Math.sin(a), C0 - r * Math.cos(a)];
-  // nos temas com cenário (engrenagem, sonar, jardim, vinil) os anéis ficam numa faixa externa e o miolo fica livre para a mecânica
-  const faixa = ["steampunk", "abismo", "zen", "classico"].includes(tema);
-  const R0 = faixa ? 110 : 104, PASSO = faixa ? 7 : 11, LARG = faixa ? 4 : 6;
-  let escala = "", fundo = "", frente = "", mec = "";
-  Object.keys(POS_ATIVOS).forEach(k => { if (!ativos.some(a => a.chave === k)) delete POS_ATIVOS[k]; });
+const USO_JANELAS = {five_hour: {curto: "5 horas", longo: "Janela de 5 horas"}, seven_day: {curto: "Semana", longo: "Janela semanal"}};
 
-  if (tema === "steampunk") {  // engrenagem de latão: coroa dentada, aros e raios; cada agente trabalhando é uma engrenagem pequena girando no miolo
-    fundo = `<g class="engGira"><path d="${engrenagem(150, 150, 130, 32, 13)}" fill="url(#gLatao)" stroke="#2a1a08" stroke-width="1.5"/>
-      <circle cx="150" cy="150" r="130" fill="none" stroke="#00000055" stroke-width="3"/>
-      <circle cx="150" cy="150" r="121" fill="#140c04" stroke="#3a2510" stroke-width="2"/>
-      ${[0, 72, 144, 216, 288].map(a => `<path d="M150 150L${pol(121, (a - 4) * Math.PI/180)}L${pol(121, (a + 4) * Math.PI/180)}Z" fill="url(#gLatao)" opacity=".55" stroke="#2a1a08"/>`).join("")}
-      <circle cx="150" cy="150" r="121" fill="none" stroke="url(#gLatao)" stroke-width="4" opacity=".7"/>
-      ${[...Array(24)].map((_, i) => { const [x, y] = xy(125.5, i * Math.PI / 12); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.6" fill="#2a1a08"/>`; }).join("")}</g>`;
-    const n = ativos.length, rr = n > 4 ? 44 : 41;
-    mec = ativos.map((a, i) => { const ang = i * 2 * Math.PI / Math.max(n, 1) - Math.PI / 2, [x, y] = xy(n === 1 ? 0 : rr, ang + Math.PI/2);
-      const R = n === 1 ? 0 : 14; return `<g class="engAtiva" style="--x:${x.toFixed(1)}px;--y:${y.toFixed(1)}px"><title>${esc(titAg(a.nome))} trabalhando</title>
-        <g class="${i % 2 ? "engN" : "engP"}" style="transform-origin:${x.toFixed(1)}px ${y.toFixed(1)}px"><path d="${engrenagem(x, y, n === 1 ? 26 : R, n === 1 ? 18 : 10, 5)}" fill="url(#gLatao)" stroke="#2a1a08"/>
-        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${n === 1 ? 14 : 6}" fill="none" stroke="${a.cor}" stroke-width="2.5"/><line x1="${x.toFixed(1)}" y1="${(y - (n === 1 ? 14 : 6)).toFixed(1)}" x2="${x.toFixed(1)}" y2="${(y + (n === 1 ? 14 : 6)).toFixed(1)}" stroke="#2a1a08" stroke-width="1.5"/></g></g>`; }).join("");
-  } else if (tema === "abismo") {  // sonar: grade, varredura com rastro e um eco para cada agente encontrado
-    fundo = `<defs><radialGradient id="gSonarF"><stop offset="0" stop-color="#05302a"/><stop offset="1" stop-color="#010d0b"/></radialGradient>
-        <linearGradient id="gRastro" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5ff0e0" stop-opacity="0"/><stop offset="1" stop-color="#5ff0e0" stop-opacity=".45"/></linearGradient></defs>
-      <circle cx="150" cy="150" r="146" fill="url(#gSonarF)" stroke="#4fe0d2" stroke-width="2.5"/>
-      ${[35, 70, 105, 140].map(r => `<circle cx="150" cy="150" r="${r}" fill="none" stroke="#4fe0d2" stroke-opacity=".35" stroke-width="1"/>`).join("")}
-      ${[...Array(12)].map((_, i) => `<line x1="150" y1="150" x2="${pol(140, i * Math.PI / 6).split(",").join('" y2="')}" stroke="#4fe0d2" stroke-opacity=".18"/>`).join("")}
-      <g class="sonarVarre"><path d="M150 150L150 10A140 140 0 0 1 249 51Z" fill="url(#gRastro)"/><path d="M150 150L150 10A140 140 0 0 1 199.8 19.2Z" fill="#5ff0e0" opacity=".12"/>
-        <line x1="150" y1="150" x2="249" y2="51" stroke="#c9fff5" stroke-width="1.6"/></g>`;
-    for (let i = 0; i < 72; i++) { const a = i * 5 * Math.PI / 180, longo = i % 6 === 0, [x1, y1] = pol(146, a).split(","), [x2, y2] = pol(longo ? 138 : 142, a).split(",");
-      escala += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#4fe0d2" stroke-opacity=".6" stroke-width="${longo ? 1.4 : .7}"/>`; }
-    mec = ativos.map(a => { const p = posAtivo(a.chave, 48, 132), [x, y] = xy(p.r, p.a);
-      const grau = ((p.a * 180 / Math.PI) - 45 + 720) % 360, atraso = (grau / 360 * 4).toFixed(2);
-      return `<g class="eco" style="animation-delay:${atraso}s"><title>${esc(titAg(a.nome))} localizado pelo sonar</title>
-        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="${a.cor}" style="filter:drop-shadow(0 0 6px ${a.cor})"/>
-        <circle class="ecoOnda" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="none" stroke="${a.cor}" style="animation-delay:${atraso}s;transform-origin:${x.toFixed(1)}px ${y.toFixed(1)}px"/>
-        <text x="${(x + 8).toFixed(1)}" y="${(y + 3).toFixed(1)}" font-size="8" font-family="Bahnschrift" fill="#c9fff5">${esc(nomeAg(a.nome))}</text></g>`; }).join("");
-  } else if (tema === "zen") {  // jardim de pedras: areia rastelada em círculos, borda de madeira; cada agente trabalhando é uma pedra com ondas na areia
-    fundo = `<defs><radialGradient id="gAreia" cx=".45" cy=".4"><stop offset="0" stop-color="#e2d6bc"/><stop offset="1" stop-color="#b9a983"/></radialGradient>
-        <radialGradient id="gPedra" cx=".35" cy=".3"><stop offset="0" stop-color="#9a958c"/><stop offset=".6" stop-color="#5f5b54"/><stop offset="1" stop-color="#2f2c28"/></radialGradient></defs>
-      <circle cx="150" cy="150" r="146" fill="url(#gAreia)" stroke="#4a3220" stroke-width="7"/>
-      <circle cx="150" cy="150" r="141" fill="none" stroke="#7a5a3a" stroke-width="1.5"/>
-      ${[...Array(30)].map((_, i) => `<circle cx="150" cy="150" r="${34 + i * 3.6}" fill="none" stroke="#8a7a5a" stroke-opacity="${i % 2 ? .25 : .45}" stroke-width=".8"/>`).join("")}
-      <g opacity=".95"><ellipse cx="238" cy="88" rx="13" ry="9" fill="url(#gPedra)"/><path d="M228 84q6-6 16-2" fill="none" stroke="#7fa36a" stroke-width="3" stroke-linecap="round"/>
-        <ellipse cx="74" cy="226" rx="10" ry="7" fill="url(#gPedra)"/><ellipse cx="86" cy="232" rx="6" ry="4" fill="url(#gPedra)"/></g>`;
-    mec = ativos.map(a => { const p = posAtivo(a.chave, 66, 126), [x, y] = xy(p.r, p.a);
-      return `<g><title>${esc(titAg(a.nome))} trabalhando</title>${[0, 1, 2].map(k => `<ellipse class="ondaZen" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="12" ry="9" fill="none" stroke="#6a5a3a" stroke-width="1" style="animation-delay:${k * .9}s;transform-origin:${x.toFixed(1)}px ${y.toFixed(1)}px"/>`).join("")}
-        <ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="10" ry="7.5" fill="url(#gPedra)"/><ellipse cx="${(x - 2).toFixed(1)}" cy="${(y - 2.5).toFixed(1)}" rx="4" ry="2" fill="#ffffff22"/>
-        <circle cx="${(x + 7).toFixed(1)}" cy="${(y - 6).toFixed(1)}" r="2.6" fill="${a.cor}"/></g>`; }).join("");
-  } else if (tema === "padrao") {  // o palco: cada agente trabalhando é uma batuta que rege
-    for (let i = 0; i < 48; i++) { const a = i * 7.5 * Math.PI / 180, longo = i % 12 === 0, [x1, y1] = pol(139, a).split(","), [x2, y2] = pol(longo ? 129 : 135, a).split(",");
-      escala += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#d6a95a" stroke-opacity="${longo ? .9 : .4}" stroke-width="${longo ? 1.8 : 1}" stroke-linecap="round"/>`; }
-    fundo = `<circle cx="150" cy="150" r="146" fill="url(#gDisco)" stroke="#d6a95a" stroke-width="1.5"/>`;
-  } else if (tema === "programador") {
-    fundo = `<circle cx="150" cy="150" r="140" fill="#1e1e1e" stroke="#3c3c3c" stroke-width="1"/>`;
-  } else if (tema === "claude") {
-    for (let i = 0; i < 36; i++) { const [x, y] = pol(138, i * Math.PI / 18).split(",");
-      escala += `<circle cx="${x}" cy="${y}" r="${i % 9 ? 1 : 2.4}" style="fill:${i % 9 ? "#b9b4a6" : "#d97757"}"/>`; }
-    fundo = `<circle cx="150" cy="150" r="146" fill="url(#gDisco)" stroke="#d9775755" stroke-width="1.5"/>`;
-    frente = `<g class="estrelaAstro">${[0,30,60,90,120,150].map(a => `<line x1="${pol(124, a*Math.PI/180).split(",").join('" y1="')}" x2="${pol(124, (a+180)*Math.PI/180).split(",").join('" y2="')}" stroke="#d9775722" stroke-width="1"/>`).join("")}</g>`;
-  } else if (tema === "classico") {
-    fundo = `<circle cx="150" cy="150" r="147" fill="#0d0907" stroke="url(#gLatao)" stroke-width="4"/>
-      ${[...Array(14)].map((_, i) => `<circle cx="150" cy="150" r="${140 - i*2.6}" fill="none" stroke="#ffffff" stroke-opacity="${i % 2 ? .05 : .09}" stroke-width=".8"/>`).join("")}`;
-    frente = `<g class="vinilBrilho ${ativos.length ? "rapido" : ""}"><path d="M150 150L64 38A140 140 0 0 1 112 15Z" fill="#ffffff" opacity=".05"/><path d="M150 150L236 262A140 140 0 0 1 188 285Z" fill="#ffffff" opacity=".05"/></g>
-      <g class="bracoAstro ${ativos.length ? "tocando" : ""}"><circle cx="272" cy="28" r="9" fill="url(#gLatao)" stroke="#3a2a10"/><path d="M272 28L236 92L226 112" fill="none" stroke="#e6c97a" stroke-width="3" stroke-linecap="round"/><rect x="219" y="108" width="12" height="8" rx="2" fill="#b8913a" transform="rotate(30 225 112)"/></g>`;
-  } else if (tema === "matrix") {
-    for (let i = 0; i < 48; i++) { const a = i * 7.5 * Math.PI / 180, [x, y] = pol(136, a).split(",");
-      escala += `<text class="glifoAstro" x="${x}" y="${(+y + 3).toFixed(1)}" text-anchor="middle" font-size="${i % 6 ? 7 : 9}" font-family="monospace" style="fill:#00ff41;opacity:${i % 6 ? .45 : .9};animation-delay:${(i * 97 % 2000)}ms" transform="rotate(${i*7.5} ${x} ${(+y).toFixed(1)})">${"01ｱｲｳｴｵｶｷ"[i % 9]}</text>`; }
-    fundo = `<circle cx="150" cy="150" r="147" fill="#000" stroke="#00ff41" stroke-width="1.2" stroke-opacity=".6"/>
-      <circle cx="150" cy="150" r="126" fill="none" stroke="#00ff41" stroke-opacity=".25" stroke-dasharray="1 4"/>`;
-  } else if (tema === "reator") {  // o reator: carcaça de metal, 10 bobinas de cobre; cada agente trabalhando acende as dele e manda energia ao núcleo
-    const n = ativos.length, g = Math.PI / 180;
-    const bobina = i => { const m = i * 36 * g, a1 = m - 13.5 * g, a2 = m + 13.5 * g, a3 = m + 11 * g, a4 = m - 11 * g, ag = n ? ativos[i % n] : null, cor = ag ? ag.cor : "#2ad4ff";
-      const corpo = `M${pol(141, a1)}A141 141 0 0 1 ${pol(141, a2)}L${pol(117, a3)}A117 117 0 0 0 ${pol(117, a4)}Z`;
-      return `<g class="bobina ${ag ? "viva" : ""}" style="animation-delay:-${((i * 7 % 10) * .16).toFixed(2)}s">${ag ? `<title>${esc(titAg(ag.nome))} trabalhando</title>` : ""}
-        <path d="${corpo}" fill="${ag ? "#a5f3ff" : "#2ad4ff"}" fill-opacity="${ag ? .95 : .2}" stroke="${ag ? "#f2feff" : "#2ad4ff"}" stroke-opacity="${ag ? .95 : .45}" stroke-width="1.2" stroke-linejoin="round" color="#2ad4ff"/>
-        ${[-7.5, -2.5, 2.5, 7.5].map(d => `<line x1="${pol(142.5, m + d * 1.15 * g).split(",").join('" y1="')}" x2="${pol(115.5, m + d * .95 * g).split(",").join('" y2="')}" stroke="#b8672e" stroke-width="2.6"/><line x1="${pol(142.5, m + (d - .5) * 1.15 * g).split(",").join('" y1="')}" x2="${pol(115.5, m + (d - .5) * .95 * g).split(",").join('" y2="')}" stroke="#ffc48a" stroke-opacity=".7" stroke-width=".7"/>`).join("")}
-        ${ag ? `<path d="M${pol(145, a1)}A145 145 0 0 1 ${pol(145, a2)}" fill="none" stroke="${cor}" stroke-width="3.4" stroke-linecap="round"/>` : ""}</g>`; };
-    fundo = `<defs><radialGradient id="gHudF"><stop offset="0" stop-color="#0d3346"/><stop offset=".6" stop-color="#06141f"/><stop offset="1" stop-color="#03070c"/></radialGradient>
-        <radialGradient id="gReator"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#d8fcff"/><stop offset=".62" stop-color="#2ad4ff"/><stop offset="1" stop-color="#0b3a4a" stop-opacity="0"/></radialGradient>
-        <linearGradient id="gCarcaca" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b97a1"/><stop offset=".35" stop-color="#3a444d"/><stop offset=".6" stop-color="#1b2127"/><stop offset="1" stop-color="#6d7780"/></linearGradient></defs>
-      <circle cx="150" cy="150" r="148" fill="url(#gCarcaca)" stroke="#f2c14e" stroke-width="1.6"/>
-      <circle cx="150" cy="150" r="143" fill="#070d13" stroke="#0a0f14" stroke-width="1"/>
-      ${[...Array(10)].map((_, i) => { const [x, y] = pol(129, (i * 36 + 18) * g).split(","); return `<rect x="${x - 3.2}" y="${y - 13}" width="6.4" height="26" rx="1.5" fill="url(#gCarcaca)" stroke="#0a0f14" stroke-width=".6" transform="rotate(${i * 36 + 18} ${x} ${y})"/>`; }).join("")}
-      ${[...Array(10)].map((_, i) => bobina(i)).join("")}
-      <circle cx="150" cy="150" r="113" fill="url(#gHudF)" stroke="url(#gCarcaca)" stroke-width="4"/>
-      <circle cx="150" cy="150" r="110" fill="none" stroke="#2ad4ff" stroke-opacity=".5" stroke-width="1"/>`;
-  } else {  // sintetizador (e qualquer tema novo): escala de neon
-    for (let i = 0; i < 72; i++) { const a = i * 5 * Math.PI / 180, longo = i % 6 === 0, r2 = longo ? 131 : 136;
-      const [x1, y1] = pol(141, a).split(","), [x2, y2] = pol(r2, a).split(",");
-      escala += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:var(--anel2)" stroke-width="${longo ? 1.6 : .8}"/>`; }
-    fundo = `<circle cx="150" cy="150" r="147" fill="url(#gDisco)" stroke="url(#gLatao)" stroke-width="5"/>
-      <circle cx="150" cy="150" r="128" fill="none" style="stroke:var(--linhaCor)" stroke-width="1"/>
-      <g opacity=".35">${[...Array(9)].map((_, i) => `<line x1="20" y1="${60 + i*22}" x2="280" y2="${60 + i*22}" stroke="#9d4dff" stroke-width=".6"/>`).join("")}</g>`;
-  }
-
-  // no radar só aparece quem está trabalhando de fato; o chat principal fica como anel de referência,
-  // com o marcador só quando ele trabalha. A cor de cada agente continua a mesma (pelo índice original).
-  const vivos = new Set(ativos.map(a => a.k));
-  const vis = itens.map((g, k) => ({g, k})).filter(({g, k}) => g.principal || vivos.has(k));
-  const ordemVis = new Map(vis.map((v, i) => [v.k, i]));
-  const raio = k => R0 - (ordemVis.get(k) ?? k) * PASSO;
-  const aneis = vis.map(({g, k}) => {
-    const r = raio(k), circ = 2 * Math.PI * r, share = g.total / total, len = Math.max(share * circ, 2), cor = corAgente(k);
-    const ang = share * 2 * Math.PI, px = C0 + r * Math.sin(ang), py = C0 - r * Math.cos(ang);
-    return `<g class="anel"><title>${esc(titAg(g.nome))}: ${fmt(g.total)} tokens (${(share*100).toFixed(1)}%)</title>
-      <circle cx="${C0}" cy="${C0}" r="${r}" fill="none" stroke="${tema === "zen" ? "#00000014" : "#ffffff0d"}" stroke-width="${LARG}"/>
-      <circle class="arco" data-k="${k}" cx="${C0}" cy="${C0}" r="${r}" stroke="${cor}" color="${cor}" stroke-width="${LARG}" stroke-dasharray="${len.toFixed(1)} ${circ.toFixed(1)}" style="--c:${len.toFixed(1)};stroke-dashoffset:0;animation-delay:${k*120}ms" transform="rotate(-90 ${C0} ${C0})"/>
-      ${vivos.has(k) ? `<circle class="astroPlaneta" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${faixa ? 3.2 : 4.5}" fill="${tema === "steampunk" ? "url(#gOrbe)" : cor}" style="stroke:var(--placaTxt);animation-delay:${900 + k*120}ms;transform-origin:${px.toFixed(1)}px ${py.toFixed(1)}px" stroke-width="1"/>` : ""}</g>`;
-  }).join("");
-
-  // mecânicas dos temas sem cenário: o que gira ou anda mostra quem está trabalhando
-  if (tema === "claude") mec = ativos.map((a, i) => { const r = raio(a.k);
-    return `<g class="orbitaAst" style="animation-duration:${5 + i}s"><title>${esc(titAg(a.nome))} trabalhando</title><text class="astGira" x="150" y="${(150 - r + 5).toFixed(1)}" text-anchor="middle" font-size="15" fill="${a.cor}" style="transform-origin:150px ${(150 - r).toFixed(1)}px">✳</text></g>`; }).join("");
-  if (tema === "padrao") mec = ativos.map((a, i) => { const r = raio(a.k);
-    return `<g class="orbitaAst" style="animation-duration:${6 + (i % 3) * 1.6}s;animation-delay:-${(i * 1.9).toFixed(1)}s"><title>${esc(titAg(a.nome))} trabalhando</title>
-      <line x1="150" y1="118" x2="150" y2="${150 - r}" stroke="#f1e5c8" stroke-opacity=".75" stroke-width="2" stroke-linecap="round"/><circle class="batutaPonta" cx="150" cy="${150 - r}" r="5.5" fill="${a.cor}" color="${a.cor}" stroke="#0f1c17" stroke-width="1.5"/></g>`; }).join("");
-  if (tema === "programador") mec = ativos.map(a => { const r = raio(a.k), circ = 2 * Math.PI * r;
-    return `<circle class="girador" cx="150" cy="150" r="${r}" fill="none" stroke="#ffffff" stroke-opacity=".85" stroke-width="${LARG + 1}" stroke-dasharray="${(circ * .12).toFixed(1)} ${circ.toFixed(1)}"><title>${esc(titAg(a.nome))} trabalhando</title></circle>`; }).join("");
-  if (tema === "classico") mec = ativos.map((a, i) => { const r = raio(a.k);
-    return `<g class="notaDisco" style="animation-delay:${-i * 1.7}s"><title>${esc(titAg(a.nome))} trabalhando</title><text x="150" y="${(150 - r + 5).toFixed(1)}" text-anchor="middle" font-size="15" font-family="Georgia,serif" fill="${a.cor}" style="filter:drop-shadow(0 0 4px ${a.cor})">${"♪♫♩♬"[i % 4]}</text></g>`; }).join("");
-  if (tema === "matrix") mec = `<defs><clipPath id="cMatrix"><circle cx="150" cy="150" r="120"/></clipPath></defs><g clip-path="url(#cMatrix)">` + ativos.map((a, i) => { const x = 60 + ((i * 47 + a.nome.length * 13) % 180);
-    return `<g class="fluxo" style="animation-duration:${1.6 + (i % 3) * .5}s;animation-delay:${-i * .4}s"><title>${esc(titAg(a.nome))} trabalhando</title>${[...Array(9)].map((_, j) => `<text x="${x}" y="${30 + j * 13}" text-anchor="middle" font-size="11" font-family="monospace" fill="${j === 8 ? "#e8ffe8" : a.cor}" opacity="${(.25 + j * .09).toFixed(2)}">${"01ｱｲｳｴｵｶｷ"[(i + j * 5) % 9]}</text>`).join("")}</g>`; }).join("") + `</g>`;
-
-  if (tema === "reator") mec = ativos.length ? [...Array(10)].map((_, i) => { const a = ativos[i % ativos.length], m = i * Math.PI / 5, [x1, y1] = pol(110, m).split(","), [x2, y2] = pol(42, m).split(",");
-    return `<line class="reatorFluxo" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${a.cor}" stroke-width="2.2" stroke-linecap="round" style="animation-delay:-${((i * 3 % 10) * .11).toFixed(2)}s"/>`; }).join("") : "";
-  if (tema === "sintetizador") mec = ativos.length ? `<g class="eqAstro">${ativos.map((a, i) => { const w = 9, gap = 4, x0 = 150 - (ativos.length * (w + gap) - gap) / 2;
-    return `<rect class="eqBarra" x="${(x0 + i * (w + gap)).toFixed(1)}" y="208" width="${w}" height="34" rx="1.5" fill="${a.cor}" style="animation-duration:${(.45 + (i % 4) * .13).toFixed(2)}s;filter:drop-shadow(0 0 5px ${a.cor})"><title>${esc(titAg(a.nome))} trabalhando</title></rect>`; }).join("")}</g>` : "";
-
-  const centro = tema === "sintetizador"
-    ? `<defs><mask id="mSolAstro"><rect x="110" y="110" width="80" height="80" fill="#fff"/>${[0,1,2,3].map(i => `<rect x="110" y="${156 + i*6}" width="80" height="${1.2 + i*.8}" fill="#000"/>`).join("")}</mask></defs>
-       <circle cx="150" cy="150" r="27" fill="url(#gOrbe)" mask="url(#mSolAstro)" style="filter:drop-shadow(0 0 8px #ff2fb9)"/>`
-    : tema === "claude" ? `<circle cx="150" cy="150" r="27" fill="url(#gOrbe)" stroke="#d97757" stroke-width="1.5"/><text class="estrelaGira" x="150" y="30" text-anchor="middle" font-size="15" fill="#d97757">✳</text>`
-    : tema === "padrao" ? `<circle cx="150" cy="150" r="30" fill="#d6a95a"/><circle cx="150" cy="150" r="26" fill="none" stroke="#1a140a" stroke-opacity=".35"/>`
-    : tema === "programador" ? `<circle cx="150" cy="150" r="27" fill="#252526" stroke="#3c3c3c"/>`
-    : tema === "classico" ? `<circle cx="150" cy="150" r="30" fill="#7a1f1a" stroke="#e6c97a" stroke-width="1.5"/><circle cx="150" cy="150" r="24" fill="none" stroke="#e6c97a" stroke-width=".6"/><circle cx="150" cy="170" r="2.2" fill="#0d0907"/>`
-    : tema === "matrix" ? `<circle cx="150" cy="150" r="27" fill="#000" stroke="#00ff41" stroke-width="1.2"/>`
-    : tema === "zen" ? `<ellipse cx="150" cy="152" rx="31" ry="25" fill="url(#gPedra)"/><path d="M128 140q10-9 26-6" fill="none" stroke="#7fa36a" stroke-width="4" stroke-linecap="round" opacity=".9"/>`
-    : tema === "abismo" ? `<circle cx="150" cy="150" r="24" fill="#021a16" stroke="#5ff0e0" stroke-width="1.5"/>`
-    : tema === "reator" ? `<circle class="reatorHalo ${ativos.length ? "vivo" : ""}" cx="150" cy="150" r="58" fill="url(#gReator)" opacity=".5"/>
-       <circle cx="150" cy="150" r="40" fill="#050c12" stroke="url(#gCarcaca)" stroke-width="4.5"/><circle cx="150" cy="150" r="37" fill="none" stroke="#f2c14e" stroke-width="1"/>
-       ${[0, 120, 240].map(r => `<rect x="146" y="108.5" width="8" height="6" rx="1.2" fill="#f2c14e" stroke="#6b4512" stroke-width=".6" transform="rotate(${r + 60} 150 150)"/>`).join("")}
-       <path class="reatorNucleo" d="M124.5 134.5Q122.5 131 126.5 131L173.5 131Q177.5 131 175.5 134.5L152 175.5Q150 179 148 175.5Z" fill="#0d4a60" stroke="#d8fcff" stroke-width="3" stroke-linejoin="round" style="filter:drop-shadow(0 0 7px #2ad4ff)"/>`
-    : `<circle cx="150" cy="150" r="27" fill="url(#gOrbe)" style="stroke:var(--linhaCor)" stroke-width="2"/>`;
-  // no steampunk com uma só engrenagem ativa, o número sai do eixo e vai para baixo
-  const umaEng = tema === "steampunk" && ativos.length === 1;
-  const txtCor = tema === "reator" ? "#ffffff" : tema === "zen" ? "#f2ece0" : tema === "classico" ? "#f5e6b8" : tema === "abismo" ? "#c9fff5" : tema === "sintetizador" ? "#ffffff" : "var(--placaTxt)";
-  const txtSombra = tema === "reator" ? `stroke="#03121c" stroke-width="3.5" paint-order="stroke" ` : tema === "sintetizador" ? `stroke="#1a0b2e" stroke-width="3" paint-order="stroke" ` : "";
-  const ty = umaEng ? 228 : tema === "reator" ? 146 : 150;
-  const placaNum = umaEng ? `<rect x="118" y="${ty - 14}" width="64" height="30" rx="6" fill="#140c04" stroke="url(#gLatao)" stroke-width="1.5"/>` : "";
-  const fonte = tema === "sintetizador" ? `font-family="Consolas,monospace" letter-spacing=".5"` : `font-family="Bahnschrift"`;
-  return `<svg class="astro tema-${tema}" viewBox="0 0 300 300" role="img" aria-label="Uso de tokens por agente${ativos.length ? `; ${ativos.length} trabalhando agora` : ""}">
-    ${fundo}${escala}${aneis}${frente}${centro}${mec}${placaNum}
-    <text x="150" y="${ty}" text-anchor="middle" font-size="${tema === "sintetizador" ? 14 : 13}" font-weight="700" ${fonte} ${txtSombra}style="fill:${txtCor}">${fmt(total)}</text>
-    <text x="150" y="${tema === "sintetizador" ? 194 : ty + 12}" text-anchor="middle" font-size="7.5" ${fonte} ${txtSombra}style="fill:${tema === "reator" ? "#9ff4ff" : tema === "sintetizador" ? "#2de2e6" : txtCor}" letter-spacing="1">TOKENS HOJE</text></svg>`;
+function quandoRenova(reset){
+  const d = new Date(reset * 1000), dia = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const n = Math.round((dia(d) - dia(new Date())) / 864e5), hora = d.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"});
+  return (n === 0 ? "hoje" : n === 1 ? "amanhã" : d.toLocaleDateString("pt-BR", {day: "2-digit", month: "2-digit"})) + " " + hora;
 }
 
-// degradês da roda (latão, orbe, disco)
+const textoRenova = w => w.renovada ? "renovada" : w.reset ? "renova " + quandoRenova(w.reset) : "renovação ainda não informada";
+
+function ladoUso(tema, janelas){
+  const T = ROSQUINHAS[tema] || {c5: "var(--brilho)", cs: "var(--latao2)"};
+  return ["five_hour", "seven_day"].map(n => { const j = janelas.find(x => x.nome === n), cor = j?.pct >= 90 ? "var(--rqCritico)" : j?.pct >= 75 ? "var(--rqAtencao)" : n === "five_hour" ? T.c5 : T.cs;
+    return `<div class="rqUso"><span>${USO_JANELAS[n].curto}</span><b>${j ? Math.round(j.pct) + "%" : "sem dados"}</b><span class="barra"><i style="width:${Math.min(100, j?.pct || 0)}%;background:${cor}"></i></span>${j ? `<small>${textoRenova(j)}</small>` : ""}</div>`; }).join("");
+}
+
+MASCOTES.reator = {nome: "Ferrinho", voa: true, desenho: cor => { const v = cor || "#c4161c", o = "#f0bd45", l = 'stroke="#2a0507" stroke-width="1.3" stroke-linejoin="round"';
+  const perna = (x, k) => `<g class="msPerna ${k}"><path class="msFogo" d="M${x - 3} 1Q${x} 17 ${x + 3} 1Z" fill="#8ff6ff"/><path class="msFogo" d="M${x - 1.5} 1Q${x} 9 ${x + 1.5} 1Z" fill="#fff"/>
+    <path d="M${x - 3.6} -13h7.200l-.6 6h-6z" fill="${o}" ${l}/><path d="M${x - 4} -8h8l1.600 8h-10.400z" fill="${v}" ${l}/><path d="M${x - 3.6} .2h7.800" stroke="#8ff6ff" stroke-width="1.6"/></g>`;
+  return `<g transform="scale(.86)">${perna(-5, "a")}${perna(5.5, "b")}
+    <g class="msCorpo"><path d="M-13 -29H13L10 -18 8 -11H-8L-10 -18Z" fill="${v}" ${l}/><path d="M-9.500 -19L-4 -17 -5 -11.500H-8Z M9.500 -19L5 -17 6 -11.500H8Z" fill="${o}"/><path d="M-8 -12H8" stroke="${o}" stroke-width="2"/>
+      <circle cx="1.500" cy="-22" r="4.300" fill="#0b2a38" stroke="${o}" stroke-width="1"/><circle class="msPeito" cx="1.500" cy="-22" r="2.900" fill="#d8fcff"/>
+      <path d="M-12 -40C-13 -53 -5 -57 2 -57C10 -57 16 -52 15.500 -40L14.500 -33 9 -26.500H-5L-11 -32Z" fill="${v}" ${l}/>
+      <path d="M-5 -49L0 -51.500 3 -47H8L10.500 -51.500 13.500 -48.500 14.300 -40 13 -33.500 8.500 -28H-.5L-5 -33 -6.500 -40Z" fill="${o}" stroke="#6b4512" stroke-width="1"/>
+      <path d="M-4 -34L-1 -31.500H10L12.500 -34M1 -29.500H8.500" fill="none" stroke="#6b4512" stroke-width="1"/>
+      <g class="msAbertos"><path d="M-4.500 -42L3 -40V-37.300L-3.500 -38.500Z M13.500 -42L7 -40V-37.300L13 -38.500Z" fill="#e9feff" stroke="#1a5a70" stroke-width=".8"/></g><path class="msFechados" d="M-4 -39.500L3 -38.500M7 -38.500L13 -39.500" stroke="#5a3a10" stroke-width="1.500"/>
+      <circle cx="-10.500" cy="-40" r="3.200" fill="${o}" stroke="#2a0507"/><circle cx="-10.500" cy="-40" r="1.200" fill="#6d080d"/><path d="M1 -57L2.500 -51.500 5 -57" fill="#00000030"/>
+      <circle cx="13" cy="-26" r="4.200" fill="${v}" ${l}/><path d="M11 -23L15 -22 14.500 -13H11.500Z" fill="${o}" ${l}/></g>
+    <g class="msBraco"><path d="M-16 -25L-11.500 -24 -12 -17H-16.500Z" fill="${o}" ${l}/><path d="M-17.500 -18H-11L-11.500 -9H-17Z" fill="${v}" ${l}/><circle class="msPalma" cx="-14.300" cy="-8" r="2.600" fill="#bff9ff" stroke="#2a0507"/><circle cx="-13.500" cy="-26" r="4.200" fill="${v}" ${l}/></g></g>`; }};
+
+// degradês usados pela rosquinha (latão)
 document.addEventListener('DOMContentLoaded', () => document.body.insertAdjacentHTML('afterbegin', "<svg width=\"0\" height=\"0\" style=\"position:absolute\" aria-hidden=\"true\"><defs>\n    <radialGradient id=\"gOrbe\" cx=\"38%\" cy=\"32%\" r=\"70%\"><stop offset=\"0\" style=\"stop-color:var(--orbe1)\"/><stop offset=\".35\" style=\"stop-color:var(--orbe2)\"/><stop offset=\".75\" style=\"stop-color:var(--orbe3)\"/><stop offset=\"1\" style=\"stop-color:var(--orbe4)\"/></radialGradient>\n    <radialGradient id=\"gDisco\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\".55\" style=\"stop-color:var(--disco1)\"/><stop offset=\".97\" style=\"stop-color:var(--disco2)\"/><stop offset=\"1\" stop-color=\"#000\"/></radialGradient>\n    <linearGradient id=\"gLatao\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" style=\"stop-color:var(--latao1)\"/><stop offset=\".3\" style=\"stop-color:var(--latao2)\"/><stop offset=\".55\" style=\"stop-color:var(--latao4)\"/><stop offset=\".8\" style=\"stop-color:var(--latao2)\"/><stop offset=\"1\" style=\"stop-color:var(--latao4)\"/></linearGradient>\n  </defs></svg>"));

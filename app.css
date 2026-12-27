@@ -44,14 +44,15 @@ textarea.bCampo{min-height:92px;resize:vertical}
 .bBarra i{display:block;height:100%;background:var(--latao2);transition:width .6s}
 .bLista{margin:0;padding-left:18px}
 .bLista li{margin:4px 0}
-.bRoda{display:grid;place-items:center;margin:4px auto 0;max-width:340px}
-.bRoda .astro{width:100%;height:auto}
-/* no celular a roda gira mais rápido que no PC, para o movimento aparecer */
-.bRoda .astro .engGira{animation-duration:36s}
-.bRoda .astro .orbe{animation-duration:30s}
-.bRoda .astro .estrelaAstro{animation-duration:40s}
-/* roda redesenhada: continua do mesmo ponto (ver trocarHtml) */
-.bRoda.seguir .astro [class]{animation-delay:var(--desde)!important}
+/* rosquinha de tokens, no topo da lista e no cartão Orquestra (o desenho e os mascotes vêm do CSS do PC) */
+.bRosca{text-align:center;padding-top:20px}   /* folga para os mascotes que voam */
+.bCard.bRosca{padding:20px 12px 10px}
+.bRosca .rosq{max-width:250px}
+.bRoscaUso{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:8px 0;text-align:left}
+.bRoscaUso .rqUso{align-content:start}
+.bRoscaUso .rqUso span:first-child{white-space:nowrap}
+.bRoscaUso .rqUso b{font-size:14px}
+.bRosca>p{margin:0}
 .bVoltar{display:inline-flex;align-items:center;gap:6px;background:none;border:0;color:var(--latao2);font:inherit;padding:6px 0;cursor:pointer}
 .bAviso{border-color:var(--cobre)}
 .bTemas{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
@@ -307,24 +308,6 @@ body[data-tema="sintetizador"] .bLimite,body[data-tema="sintetizador"] .bLimFaix
 body[data-tema="reator"] .bLimite,body[data-tema="reator"] .bLimFaixa{box-shadow:0 0 10px #5ff3ff66,inset 0 0 8px #5ff3ff22}
 body[data-tema="reator"] .bLimite.livre,body[data-tema="reator"] .bLimFaixa.livre{box-shadow:0 0 12px #7fe3a5aa,inset 0 0 8px #7fe3a522}
 @media (prefers-reduced-motion:reduce){.bLimite,.bLimite svg .pt,.bLimFaixa,.bLimFaixa svg .pt,.bBtn.bContinuar,.bLimBarra i,#bToast{animation:none!important;transition:none!important}}
-/* a roda continua girando mesmo com "reduzir animações" (a economia de energia do Android liga isso sozinha):
-   o giro é lento e é o sinal de que o Maestro está vivo; os efeitos de alerta continuam desligados */
-@media (prefers-reduced-motion:reduce){
-  .bRoda .astro .engGira{animation:gira 36s linear infinite!important}
-  .bRoda .astro .orbe{animation:gira 30s linear infinite!important}
-  .bRoda .astro .estrelaAstro{animation:gira 40s linear infinite!important}
-  .bRoda .astro .sonarVarre{animation:gira 4s linear infinite!important}
-  .bRoda .astro .vinilBrilho{animation:gira 14s linear infinite!important}
-  .bRoda .astro .hudGira{animation:gira 40s linear infinite!important}
-  .bRoda .astro .hudGiraV{animation:giraVolta 18s linear infinite!important}
-  .bRoda .astro .reatorBobinas{animation:gira 30s linear infinite!important}
-  .bRoda .astro .engP{animation:gira 3.2s linear infinite!important}
-  .bRoda .astro .engN{animation:gira 3.2s linear infinite reverse!important}
-  .bRoda .astro .girador{animation:gira 1.1s linear infinite!important}
-  .bRoda .astro .notaDisco{animation:gira 6s linear infinite!important}
-  .bRoda .astro .astGira{animation:gira 2s linear infinite!important}
-}
-
 /* versão nova das telas ou do app Android */
 .bNova{border-color:var(--latao2)}
 .bNova[hidden]{display:none}
