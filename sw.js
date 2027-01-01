@@ -1,9 +1,9 @@
 // Maestro de bolso: busca sempre a versão mais nova e guarda uma cópia para abrir sem internet.
-const CACHE = "bolso-7fbe8840f2";
-const CASCA = ["./", "index.html", "app.css", "app.js", "temas.css", "maestro-temas.js", "maestro-efeitos.js", "efeitos.js", "efeitos.css", "manifest.webmanifest", "icone-192.png", "icone-512.png", "icone-180.png"];
+const CACHE = "bolso-42264189f0";
+const CASCA = ["./", "index.html", "app.css", "app.js", "temas.css", "maestro-temas.js", "maestro-efeitos.js", "efeitos.js", "efeitos.css", "voz-leve.js", "manifest.webmanifest", "icone-192.png", "icone-512.png", "icone-180.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CASCA.map(f => new Request(f, {cache: "reload"}))))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && !k.startsWith("maestro-voz-leve")).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);

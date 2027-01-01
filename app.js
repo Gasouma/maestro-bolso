@@ -17,6 +17,7 @@ const ICONES = {
   tema: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor"/>',
   abrir: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
   mais: '<path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   falar: '<path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
   play: '<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>',
   relogio: '<circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path class="pt" d="M12 13V8.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 13l3 2M9.5 3h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
@@ -821,14 +822,149 @@ function efeitosContexto(chave, c, el) {
   } catch (err) { console.warn("efeitos", err); }
 }
 
+// ------------------------------------------------------------------ voz: falar em vez de digitar (voz-leve.js: TinyASR neste celular)
+// A transcrição roda no aparelho (o áudio não sai dele). Os ~35 MB só são baixados se a pessoa aceitar, e ficam guardados.
+const VOZ_LIMITE_S = 120;
+let gravandoVoz = null;   // {parar(usar)} enquanto o microfone está aberto
+const htmlMic = id => `<div class="bVozLinha"><button type="button" class="btn bBtn sec bMic" id="${id}" aria-pressed="false">${ico("mic")}<span>Falar</span></button></div><div class="bSub bVozMsg" id="${id}Msg" role="status" aria-live="polite"></div>`;
+const erroMic = e => e?.name === "NotAllowedError" || e?.name === "SecurityError" ? "O microfone está bloqueado. Libere o microfone para este site nas configurações do navegador e toque em Falar de novo."
+  : e?.name === "NotFoundError" || e?.name === "OverconstrainedError" ? "Este aparelho não tem microfone disponível."
+  : e?.name === "NotReadableError" ? "Outro aplicativo está usando o microfone. Feche-o e tente de novo."
+  : "Não consegui abrir o microfone: " + (e?.message || e);
+// reduz para 16 kHz (média simples por janela) quando o navegador não aceita gravar nessa taxa
+function para16k(partes, taxa) {
+  const n = partes.reduce((t, p) => t + p.length, 0), tudo = new Float32Array(n); let k = 0;
+  for (const p of partes) { tudo.set(p, k); k += p.length; }
+  if (taxa === 16000) return tudo;
+  const razao = taxa / 16000, saida = new Float32Array(Math.floor(n / razao));
+  for (let i = 0; i < saida.length; i++) {
+    const a = Math.floor(i * razao), b = Math.min(n, Math.max(a + 1, Math.floor((i + 1) * razao)));
+    let t = 0; for (let j = a; j < b; j++) t += tudo[j];
+    saida[i] = t / (b - a);
+  }
+  return saida;
+}
+function ligarVoz(idBotao, idCampo) {
+  const botao = $("#" + idBotao), campo = $("#" + idCampo), msg = $("#" + idBotao + "Msg"), rotulo = botao.querySelector("span");
+  const dizer = (txt, html = false) => { if (html) msg.innerHTML = txt; else msg.textContent = txt; };
+  const estado = (e, txt) => {   // "" | "gravando" | "transcrevendo" | "baixando"
+    botao.classList.toggle("gravando", e === "gravando"); botao.setAttribute("aria-pressed", String(e === "gravando"));
+    botao.disabled = e === "transcrevendo" || e === "baixando"; rotulo.textContent = txt || "Falar";
+  };
+  const V = () => window.VozLeve;
+  let iniciando = false;
+  async function perguntarBaixar() {
+    return new Promise(ok => {
+      dizer(`<p class="bTexto">Para falar em vez de digitar, o Maestro baixa uma vez a voz leve: cerca de <b>35 MB</b>, melhor no Wi-Fi. A transcrição acontece neste celular e <b>o áudio não sai dele</b>. Vem do projeto <a href="https://github.com/dkaraush/tinyasr" target="_blank" rel="noopener">TinyASR</a>, do Telegram (licença GPL-3.0), e cada arquivo é conferido antes do uso.</p>
+        <button type="button" class="btn bBtn" data-voz="sim">Baixar a voz leve</button><button type="button" class="btn bBtn sec" data-voz="nao">Agora não</button>`, true);
+      msg.querySelectorAll("[data-voz]").forEach(b => b.onclick = () => { dizer(""); ok(b.dataset.voz === "sim"); });
+    });
+  }
+  async function baixar() {
+    estado("baixando", "Baixando");
+    dizer(`<p class="bTexto" id="${idBotao}Pct">Baixando a voz leve: 0%</p><button type="button" class="btn bBtn sec" data-voz="cancelar">Cancelar o download</button>`, true);
+    msg.querySelector("[data-voz=cancelar]").onclick = () => V().cancelar();
+    try {
+      await V().baixar(p => { const el = $("#" + idBotao + "Pct"); if (el) el.textContent = `Baixando a voz leve: ${p.pct}% (${(p.recebido / 1e6).toFixed(0)} de ${(p.total / 1e6).toFixed(0)} MB)`; });
+      estado(""); dizer("Voz leve pronta. Toque em Falar e fale o pedido."); return true;
+    } catch (e) { estado(""); dizer(e.codigo === "cancelado" ? "Download cancelado. Nada foi guardado." : e.message); return false; }
+  }
+  async function gravar() {
+    if (!navigator.mediaDevices?.getUserMedia) return dizer("Este navegador não deixa gravar áudio aqui. Abra o Maestro de bolso pelo endereço https e use um navegador atual.");
+    let fluxo, ctx;
+    const soltar = () => { fluxo?.getTracks().forEach(t => t.stop()); if (ctx && ctx.state !== "closed") ctx.close().catch(() => {}); };
+    try {
+      fluxo = await navigator.mediaDevices.getUserMedia({audio: {channelCount: 1, echoCancellation: true, noiseSuppression: true}});
+      const AC = window.AudioContext || window.webkitAudioContext;
+      try { ctx = new AC({sampleRate: 16000}); } catch { ctx = new AC(); }
+      await ctx.resume();
+    } catch (e) { soltar(); return dizer(erroMic(e)); }
+    const partes = [], taxa = ctx.sampleRate, fonte = ctx.createMediaStreamSource(fluxo), t0 = Date.now(), fundos = [];
+    let falou = 0, quieto = 0, mudoInicial = 0, fim = false, usar = true, relogio = 0;
+    const parar = (vale = true) => { if (fim) return; fim = true; usar = vale; clearInterval(relogio); };
+    gravandoVoz = {parar};
+    estado("gravando", "Parar"); dizer("Ouvindo. Fale o pedido; eu paro quando você terminar (ou toque em Parar).");
+    const ouvir = bloco => {
+      if (fim) return;
+      partes.push(bloco);
+      let q = 0; for (const x of bloco) q += x * x;
+      const forca = Math.sqrt(q / bloco.length), dur = bloco.length / taxa;
+      fundos.push(forca); if (fundos.length > 60) fundos.shift();
+      const fundo = Math.min(.03, [...fundos].sort((a, b) => a - b)[Math.floor(fundos.length * .1)]);
+      if (forca > Math.max(.008, fundo * 2.6)) { falou += dur; quieto = 0; } else { quieto += dur; if (!falou) mudoInicial += dur; }
+      if (falou < .3 && partes.length > 40) { partes.splice(0, partes.length - 40); }   // antes da fala: guarda só um pouco
+      if ((falou >= .3 && quieto >= 2) || (falou < .3 && mudoInicial >= 8)) parar(true);
+    };
+    let no;
+    if (ctx.audioWorklet) {
+      const url = URL.createObjectURL(new Blob([`registerProcessor("capta", class extends AudioWorkletProcessor { constructor(){ super(); this.b = new Float32Array(2048); this.n = 0; }
+        process(e){ const c = e[0][0]; if (c) for (const x of c) { this.b[this.n++] = x; if (this.n === 2048) { this.port.postMessage(this.b.slice()); this.n = 0; } } return true; } });`], {type: "text/javascript"}));
+      try { await ctx.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
+      no = new AudioWorkletNode(ctx, "capta"); no.port.onmessage = e => ouvir(e.data);
+      fonte.connect(no);
+    } else {   // navegador antigo, sem AudioWorklet
+      no = ctx.createScriptProcessor(4096, 1, 1); no.onaudioprocess = e => ouvir(new Float32Array(e.inputBuffer.getChannelData(0)));
+      fonte.connect(no); no.connect(ctx.destination);
+    }
+    relogio = setInterval(() => {
+      const s = (Date.now() - t0) / 1000;
+      if (!campo.isConnected) return parar(false);
+      if (document.hidden) return parar(true);
+      if (s >= VOZ_LIMITE_S) { dizer("Limite de 2 minutos: parei de gravar."); parar(true); }
+      else if (!fim) rotulo.textContent = `Parar (${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")})`;
+    }, 250);
+    await new Promise(ok => { const t = setInterval(() => { if (fim) { clearInterval(t); ok(); } }, 100); });
+    fonte.disconnect(); no.disconnect?.(); soltar(); gravandoVoz = null;
+    if (!usar || !campo.isConnected) return estado("");
+    if (falou < .3) { estado(""); return dizer("Não ouvi nenhuma fala. Toque em Falar e tente de novo."); }
+    estado("transcrevendo", "Transcrevendo"); dizer("Transcrevendo o que você falou.");
+    try {
+      const texto = (await V().transcrever(para16k(partes, taxa), "pt")).trim();
+      if (!campo.isConnected) return;
+      estado("");
+      if (!texto) return dizer("Não entendi a fala. Tente de novo, mais perto do microfone.");
+      campo.value = campo.value && !/\s$/.test(campo.value) ? campo.value + " " + texto : campo.value + texto;
+      campo.scrollTop = campo.scrollHeight; campo.dispatchEvent(new Event("input", {bubbles: true}));
+      dizer("Pronto. Confira o texto e envie.");
+    } catch (e) { if (campo.isConnected) { estado(""); dizer(e.message || "A transcrição falhou."); } }
+  }
+  botao.onclick = async () => {
+    if (gravandoVoz) return gravandoVoz.parar(true);
+    if (!V()) return dizer("Esta versão do Maestro de bolso não tem a voz leve. Atualize o app e tente de novo.");
+    const sit = await V().situacao();
+    if (!sit.suportado) return dizer(sit.motivo);
+    if (sit.baixando) return dizer(`A voz leve está sendo baixada (${sit.pct}%). Aguarde terminar.`);
+    if (!sit.baixado) {
+      if (navigator.onLine === false) return dizer("Sem internet. Para usar a voz pela primeira vez, conecte-se (de preferência no Wi-Fi) e toque em Falar.");
+      if (await perguntarBaixar()) await baixar();
+      return;
+    }
+    if (iniciando) return;
+    iniciando = true; estado("gravando", "Preparando");
+    try { await gravar(); } catch (e) { gravandoVoz = null; estado(""); dizer(e.message || "Não consegui gravar."); }
+    finally { iniciando = false; }
+  };
+}
+// opções: o arquivo baixado só aparece (e só pode ser removido) se existir
+async function vozBaixadaVisivel() {
+  const bt = $("#btRemoverVoz"); if (!bt || !window.VozLeve) return;
+  const sit = await window.VozLeve.situacao();
+  if (bt.isConnected) bt.hidden = !sit.baixado;
+}
+async function removerVozBaixada() {
+  await window.VozLeve?.remover();
+  toast("Voz baixada removida. Dá para baixar de novo quando quiser."); vozBaixadaVisivel();
+}
+
 // ------------------------------------------------------------------ janelas (pedir, projeto novo, temas)
 function abrirModal(html, cls = "") {
+  gravandoVoz?.parar(false);
   if (cls !== "bConv") convAberta = null;
   limModal = false;
   modal.innerHTML = `<div class="bModal" data-acao="fechar"><div class="bCard ${cls}" role="dialog" aria-modal="true">${html}</div></div>`;
   modal.querySelector("input,textarea")?.focus();
 }
-const fecharModal = () => { modal.innerHTML = ""; convAberta = null; limModal = false; };
+const fecharModal = () => { gravandoVoz?.parar(false); modal.innerHTML = ""; convAberta = null; limModal = false; };
 
 function botaoPrincipal(full, chats) {
   if (chats === null) return `<button class="btn bBtn" disabled>${ico("abrir")} Procurando o chat principal…</button>`;
@@ -853,11 +989,12 @@ function modalPedir() {
   abrirModal(`<h2>Pedir algo</h2><p class="bSub">${link
       ? "Vai para o chat principal que já está aberto (ele repassa a tarefa ao chat certo). O pedido é copiado: lá, é só colar e enviar."
       : "Abre o chat principal do projeto no app do Claude com o pedido escrito. É só tocar em enviar."}</p>
-    <textarea class="bCampo" id="campoPedido" placeholder="O que você quer que seja feito?"></textarea>
+    <textarea class="bCampo" id="campoPedido" placeholder="O que você quer que seja feito?"></textarea>${htmlMic("micPedido")}
     <a class="btn bBtn" id="irPedido" href="#" target="_blank" rel="noopener">${ico("abrir")} ${link ? "Copiar e ir ao chat principal" : "Abrir no app do Claude"}</a><button class="btn bBtn sec" data-acao="fechar">Cancelar</button>`);
   const ir = $("#irPedido");
   $("#campoPedido").oninput = () => { ir.href = link || linkClaude(full, $("#campoPedido").value.trim()); };
   $("#campoPedido").oninput();
+  ligarVoz("micPedido", "campoPedido");
   ir.onclick = ev => {
     const t = $("#campoPedido").value.trim();
     if (!t) { ev.preventDefault(); return $("#campoPedido").focus(); }
@@ -870,8 +1007,9 @@ function modalNovo() {
   const repo = `${usuario}/${ENTRADA}`;
   abrirModal(`<h2>Projeto novo</h2><p class="bSub">O Maestro monta o escopo, o plano e a tabela de agentes e espera a sua aprovação. Aprovado, o repositório é criado sozinho e você recebe o link do chat principal.</p>
     <input class="bCampo" id="campoNome" placeholder="Nome do projeto" autocapitalize="words">
-    <textarea class="bCampo" id="campoEscopo" placeholder="O que você quer fazer? Pode ser curto."></textarea>
+    <textarea class="bCampo" id="campoEscopo" placeholder="O que você quer fazer? Pode ser curto."></textarea>${htmlMic("micEscopo")}
     <button class="btn bBtn" id="irNovo">${ico("abrir")} Começar no app do Claude</button><button class="btn bBtn sec" data-acao="fechar">Cancelar</button>`);
+  ligarVoz("micEscopo", "campoEscopo");
   $("#irNovo").onclick = () => {
     const n = $("#campoNome").value.trim(), d = $("#campoEscopo").value.trim();
     if (!n) return $("#campoNome").focus();
@@ -881,7 +1019,7 @@ function modalNovo() {
 
 // ------------------------------------------------------------------ versão das telas e do app Android
 // versao.json (montar.py) diz o que está publicado. As telas são trocadas aqui mesmo; o APK, o Android baixa e instala.
-const VERSAO = {telas: "7fbe8840f2", data: "27/12/2026"};
+const VERSAO = {telas: "42264189f0", data: "01/01/2027"};
 // o app Android abre com ?app=<código>; até a 1.0.1 ele não dizia a versão (vale 0)
 { const cod = new URLSearchParams(location.search).get("app");
   if (/^\d+$/.test(cod || "")) sessionStorage.setItem("bolso.app", cod);
@@ -939,8 +1077,10 @@ function modalTemas() {
       ? `<button class="btn bBtn sec" data-acao="desligarAvisos">Desligar avisos de respostas</button>`
       : `<button class="btn bBtn sec" data-acao="avisos">Avisar quando um chat responder</button>`) : ""}
     ${guardado("token") ? `<button class="btn bBtn sec" data-acao="guia">Guia e verificação</button><button class="btn bBtn sec" data-acao="sair">Desligar do GitHub neste aparelho</button>` : ""}
+    <button class="btn bBtn sec" id="btRemoverVoz" data-acao="removerVoz" hidden>Remover a voz baixada (35 MB)</button>
     <button class="btn bBtn sec" data-acao="versao">Procurar atualização</button>
     <button class="btn bBtn sec" data-acao="fechar">Fechar</button>`);
+  vozBaixadaVisivel();
 }
 
 // ------------------------------------------------------------------ menu lateral (gaveta à esquerda)
@@ -1058,6 +1198,7 @@ document.addEventListener("click", ev => {
     avisos: ligarAvisos,
     desligarAvisos: () => { guardado("avisos", null); modalTemas(); },
     guia: () => modalGuia(),
+    removerVoz: removerVozBaixada,
     versao: modalVersao,
     procurarVersao: () => conferirVersao(true),
     atualizarTelas,

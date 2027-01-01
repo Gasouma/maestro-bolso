@@ -313,3 +313,11 @@ body[data-tema="reator"] .bLimite.livre,body[data-tema="reator"] .bLimFaixa.livr
 .bNova[hidden]{display:none}
 .bNova p{margin:0}
 .bNova+.bNova,.bNova p+.btn{margin-top:10px}
+/* voz: botão de falar (alvo de toque de 48 px) e mensagens */
+.bVozLinha{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.bMic.bBtn{width:auto;flex:none;min-width:48px;min-height:48px;margin:0;padding:8px 18px}
+.bMic.gravando{background:#b3261e;color:#fff;border-color:#ff8a80;animation:pisca 1.1s infinite}
+.bMic:disabled{opacity:.6}
+.bVozMsg{margin-top:8px;min-height:1.2em}
+.bVozMsg .bBtn{margin-top:8px}
+@media (prefers-reduced-motion:reduce){.bMic.gravando{animation:none}}

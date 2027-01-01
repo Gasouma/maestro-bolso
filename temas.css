@@ -485,7 +485,10 @@ button.linhaUso{cursor:pointer}button.linhaUso:hover,button.linhaUso:focus-visib
 html:has(body.soloWidget),body.soloWidget{background:transparent!important}
 body.soloWidget::before,body.soloWidget::after{display:none!important}
 body.soloWidget>*:not(#widget):not(svg){display:none!important}
-#widget{position:fixed;inset:0;transition:opacity .12s}#widget.mudando{opacity:0}
+#widget{position:fixed;inset:0;transition:opacity .12s}#widget.mudando,#widget.guardado{opacity:0}#widget.guardado{transition:none}
+.wPega{position:absolute;z-index:3;width:22px;height:22px;opacity:.55;touch-action:none;background:linear-gradient(135deg,transparent 50%,var(--brilho) 50% 56%,transparent 56% 68%,var(--brilho) 68% 74%,transparent 74% 86%,var(--brilho) 86% 92%,transparent 92%)}.wPega:hover{opacity:1}.wPega[hidden]{display:none}
+#wPega{right:3%;bottom:3%;cursor:nwse-resize;opacity:0}#wRoda:hover #wPega{opacity:.9}
+#wPegaP.aBaixo{bottom:0}#wPegaP.aCima{top:0}#wPegaP.aDir{right:0}#wPegaP.aEsq{left:0}#wPegaP.aDir.aBaixo{cursor:nwse-resize}#wPegaP.aEsq.aBaixo{cursor:nesw-resize;transform:rotate(90deg)}#wPegaP.aEsq.aCima{cursor:nwse-resize;transform:rotate(180deg)}#wPegaP.aDir.aCima{cursor:nesw-resize;transform:rotate(270deg)}
 #wRoda{position:absolute;container-type:size;cursor:grab;user-select:none;touch-action:none}#wRoda:active{cursor:grabbing}#wArte{height:100%}
 #widget svg.rosq,#widget svg.astro{width:100%;height:100%;max-width:none;filter:drop-shadow(0 2px 5px #000a)}
 .fag{position:fixed;z-index:141;pointer-events:none;display:grid;place-items:center;line-height:1;font-family:"Segoe UI Symbol","Segoe UI",sans-serif;font-weight:700;white-space:nowrap}.fag svg{width:100%;height:100%}.fag.mono{font-family:Consolas,"MS Gothic",monospace}
@@ -1317,7 +1320,7 @@ body.arrastandoCentro .painel{transition:none}
 .chatItem.destacado{opacity:.85}
 /* janela separada de um chat: só o centro e o termômetro */
 body.solo .topo .sub,body.solo #tela,body.solo #sino,body.solo #btnDir,body.solo #btnEsq,body.solo #btnClaude,body.solo .engr{display:none!important}
-body.soloChat .app{grid-template-columns:minmax(0,1fr) var(--colTermo)!important;grid-template-areas:"topo topo" "centro termo"!important}
+body.soloChat .app{grid-template-columns:minmax(0,1fr) max(78px,var(--colTermo))!important;grid-template-areas:"topo topo" "centro termo"!important}
 body.soloChat .app>.esq,body.soloChat .app>.dir,body.soloChat #veu{display:none!important}
 /* janela separada da aba Orquestra/Tokens: só a coluna da direita */
 body.soloAba .app{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"topo" "dir"!important}
@@ -1733,6 +1736,10 @@ label.skCartao:has(input:checked){border-color:var(--latao2);box-shadow:0 0 0 2p
 .skResultado .skAviso{border-left:4px solid #e0685a;padding:6px 10px;background:#0004}
 .skQuando{display:flex;flex-direction:column;gap:4px}
 .skPrimeiro{margin:6px 0 18px}
+.skGrade[hidden],#agEscolher[hidden]{display:none}
+.agModos{border:0;padding:0;margin:0;min-width:0}
+.skCartao.off h4,.skCartao.off .leia{opacity:.55}
+.agPasta{overflow-wrap:anywhere}
 .seloLeve{align-self:flex-start;font-size:9.5px;letter-spacing:1px;padding:1px 6px;border-radius:4px;border:1px solid var(--latao2);color:var(--latao1);margin-bottom:2px}
 .papelChat.leve{color:var(--latao1);opacity:1}
 #novoLeve{display:flex;width:100%;margin:0 0 8px;white-space:normal}
